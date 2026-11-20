@@ -287,7 +287,9 @@ function readEnglishShoe(en, url, source) {
 
 // 구매처(2026-11-19 오너: 한국은 쿠팡부터, 다음 링크프라이스) — 영어 페이지의 Amazon·Zappos 줄 대신
 // 서버의 한국 구매처(b2c/affiliate.py, 어드민 '나라별 사이트' → 편집 → 구매처)로 같은 모양의 줄을 만든다.
-// 가격은 넣지 않는다(빌드 시점 가격은 금방 낡는다 — 가격은 앱 매칭 결과에서 실시간으로).
+// 가격은 빌드에 굽지 않는다(빌드 시점 가격은 다음 빌드까지 남는다) — 페이지가 열릴 때 서버가 하루 한 번 받아 둔
+// 가격(b2c/offer_prices.py)을 읽어 채우고, '가격은 실시간이 아니며 방문하여 확인해 주세요'(2026-11-20 오너)를 붙인다.
+// 가격이 없으면(쿠팡 API 승인 전 등) 지금처럼 링크·배송·반품만.
 // 한국 구매처가 없는 신발은 구매처 줄 자체를 빼고, 제휴 표시 문구는 판매처가 요구하는 문장 그대로.
 // 배송·반품은 '판매자마다 다름'이어도 그대로 쓴다(2026-11-19 오너) — 문장은 앱 결과 화면(matchup-app
 // i18n quickReport.offerShip*·offerReturns*)과 같게.
@@ -304,8 +306,10 @@ function buyRows(s, esc, api) {
   if (!offers.length) return "";
   const rows = offers.map(o => {
     const pol = policyKo(o.policy || {});
-    return `          <a class="shoe-buy-row" href="${esc(o.url)}" target="_blank" rel="sponsored noopener noreferrer" data-kr-offer="${esc(o.retailer)}" style="padding-top:8px; padding-bottom:8px"><span style="display:flex; flex-direction:column; gap:2px; font-size:14px; font-weight:500; color:#0F172A">${esc(o.store)}<small style="font-size:12px; font-weight:400; line-height:1.4; color:#64748B">${esc(pol)}</small></span> <span style="flex:none">보러 가기 ↗</span></a>`;
+    return `          <a class="shoe-buy-row" href="${esc(o.url)}" target="_blank" rel="sponsored noopener noreferrer" data-kr-offer="${esc(o.retailer)}" style="padding-top:8px; padding-bottom:8px"><span style="display:flex; flex-direction:column; gap:2px; font-size:14px; font-weight:500; color:#0F172A">${esc(o.store)}<small style="font-size:12px; font-weight:400; line-height:1.4; color:#64748B">${esc(pol)}</small></span> <span style="flex:none; display:flex; align-items:center; gap:8px"><b data-kr-price style="display:none; font-size:14px; font-weight:600; color:#0F172A"></b>보러 가기 ↗</span></a>`;
   }).join("\n");
+  // 가격 채우기 — 서버 표만 읽는다(판매처 API를 부르지 않는다). 실패하면 아무것도 바꾸지 않는다.
+  const priceFill = `<script>(function(){if(!window.fetch)return;fetch(${JSON.stringify(api + "/api/v1/public/b2c/offers/kr?product=" + encodeURIComponent(s.code))}).then(function(r){return r.json()}).then(function(d){var at=null;(d.offers||[]).forEach(function(o){if(o.price==null)return;var a=document.querySelector('a[data-kr-offer="'+o.retailer+'"]');if(!a)return;var b=a.querySelector("[data-kr-price]");if(b){b.textContent=Number(o.price).toLocaleString("ko-KR")+"원";b.style.display=""}if(o.url&&/^https:\\/\\//.test(o.url))a.href=o.url;if(o.price_at&&(!at||o.price_at<at))at=o.price_at});var n=document.querySelector("[data-kr-price-note]");if(at&&n){n.textContent=new Date(at).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"})+" 기준 가격입니다. 가격은 실시간이 아니며 방문하여 확인해 주세요.";n.style.display=""}}).catch(function(){})})();</script>`;
   const notes = [...new Set(offers.map(o => o.disclosure).filter(Boolean))];
   // 클릭 기록(sendBeacon — 링크 이동을 막지 않는다).
   // 아이폰 크롬(CriOS)은 같은 창으로(2026-11-19 오너 실기): 쿠팡 링크는 먼저 앱을 열려 하고, 새 탭에서 '허용 안함'을 누르면
@@ -315,8 +319,9 @@ function buyRows(s, esc, api) {
         <div class="shoe-buy">
 ${rows}
         </div>
+          <p class="shoe-disclosure" data-kr-price-note style="display:none"></p>
 ${notes.map(n => `          <p class="shoe-disclosure">${esc(n)}</p>`).join("\n")}
-        ${beacon}`;
+        ${beacon}${priceFill}`;
 }
 
 // 영어 신발 페이지의 점수 상자와 같은 모양(같은 CSS 이름), 글자만 한국어.
