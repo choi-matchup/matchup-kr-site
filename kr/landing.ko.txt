@@ -14,6 +14,12 @@
 버튼: 셀러 로그인 -> https://seller.matchup.fit
 버튼: 지금 무료로 시작하기 -> https://seller.matchup.fit/direct
 로고 제목: 이런 쇼핑몰에서 쓸 수 있어요
+# 로고: 이름 -> 주소   (이름: shopify, cafe24, wordpress, woocommerce, wix — 이 순서대로 보인다. 주소를 비우면 링크 없이 보이기만)
+로고: shopify -> https://apps.shopify.com/matchup-fit
+로고: cafe24 -> https://store.cafe24.com/kr/apps/47927
+로고: wordpress ->
+로고: woocommerce ->
+로고: wix ->
 
 [what]
 * *판매*를 늘려줘요.

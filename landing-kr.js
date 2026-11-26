@@ -11,8 +11,21 @@
 const fs = require("fs");
 const path = require("path");
 
-// 시안의 다섯 색(조임 → 여유 막대와 같은 줄) — 단락마다 하나씩
+// 시안의 다섯 색(조임 → 여유 막대와 같은 줄) — 핏 카드 막대에 그대로 쓴다
 const C = { red: "#E89E9E", pink: "#F3C4C6", green: "#C8D9C4", blue: "#BCD8E3", slate: "#94ADB5", ink: "#0F172A", navy: "#1E2B47" };
+// 단락 배경은 같은 계열의 짙은 색(11/26 오너: 파스텔이라 흐려 보여 임팩트가 없다). 흰 글자 대비 4.5:1 이상.
+const D = { slate: "#2B4652", blue: "#1F5573", green: "#2F5A3D", rose: "#9A4555", red: "#8A3338" };
+// 글꼴(11/26 오너): 프리텐다드 — 이 페이지 전체(머리글·바닥글 포함)
+const FONT = "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+const FONT_CSS = '<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">';
+// 로고(11/26 오너: 흐르지 않게 가운데 고정, 마우스를 올리면 커짐, 링크는 landing.ko.txt '로고:' 줄)
+const LOGOS = {
+  shopify: (src) => `<img src="/kr/img/logos/shopify.svg" alt="" width="30" height="30"><span>shopify</span>`,
+  cafe24: (src) => `<img src="${src}/assets/logo/cafe24.svg" alt="카페24" width="112" height="20" style="height:22px;width:auto">`,
+  wordpress: () => `<img src="/kr/img/logos/wordpress.svg" alt="워드프레스" width="44" height="44">`,
+  woocommerce: () => `<img src="/kr/img/logos/woo.svg" alt="우커머스" width="48" height="48" style="height:48px">`,
+  wix: () => `<img src="/kr/img/logos/wix.svg" alt="윅스" width="64" height="44" style="width:64px">`,
+};
 
 function parse(file) {
   const out = {};
@@ -22,7 +35,7 @@ function parse(file) {
     const line = raw.trimEnd();
     if (!line.trim() || line.startsWith("#")) return;
     const sec = line.match(/^\[(\w+)\]$/);
-    if (sec) { cur = out[sec[1]] = { vals: {}, buttons: [], items: [] }; item = null; return; }
+    if (sec) { cur = out[sec[1]] = { vals: {}, buttons: [], logos: [], items: [] }; item = null; return; }
     if (!cur) throw new Error(`kr/landing.ko.txt line ${i + 1}: write a [section] line first`);
     if (line.startsWith("* ")) { item = { label: line.slice(2).trim(), detail: [] }; cur.items.push(item); return; }
     if (line.startsWith("- ")) {
@@ -36,6 +49,11 @@ function parse(file) {
         const [label, href] = v.split("->").map(s => s.trim());
         if (!label || !href) throw new Error(`kr/landing.ko.txt line ${i + 1}: 버튼: 글자 -> 주소`);
         cur.buttons.push({ label, href });
+      } else if (k.trim() === "로고") {
+        const [name, href = ""] = v.split("->").map(s => s.trim());
+        if (!LOGOS[name]) throw new Error(`kr/landing.ko.txt line ${i + 1}: 로고 이름은 ${Object.keys(LOGOS).join(", ")} 중 하나`);
+        if (href && !/^(https:\/\/|\/)/.test(href)) throw new Error(`kr/landing.ko.txt line ${i + 1}: 로고 주소는 https:// 또는 / 로 시작`);
+        cur.logos.push({ name, href });
       } else cur.vals[k.trim()] = v.trim();
       return;
     }
@@ -80,14 +98,14 @@ function build({ esc, source, krDir }) {
           </div>
         </div>`;
 
-  // 로고 띠: 왼쪽으로 흐른다(같은 줄을 두 번 이어 붙여 끊김 없이). 움직임 줄이기 설정이면 멈춘다.
-  const logos = [
-    `<a href="https://apps.shopify.com/matchup-fit" target="_blank" rel="noopener" class="kx-logo kx-logo-shopify"><img src="/kr/img/logos/shopify.svg" alt="" width="30" height="30"><span>shopify</span></a>`,
-    `<a href="https://store.cafe24.com/kr/apps/47927" target="_blank" rel="noopener" class="kx-logo"><img src="${source}/assets/logo/cafe24.svg" alt="카페24" width="112" height="20" style="height:22px;width:auto"></a>`,
-    `<span class="kx-logo"><img src="/kr/img/logos/wordpress.svg" alt="워드프레스" width="44" height="44"></span>`,
-    `<span class="kx-logo"><img src="/kr/img/logos/woo.svg" alt="우커머스" width="48" height="48" style="height:48px"></span>`,
-    `<span class="kx-logo"><img src="/kr/img/logos/wix.svg" alt="윅스" width="64" height="44" style="width:64px"></span>`,
-  ].join("");
+  // 로고 줄: 가운데 고정, 마우스를 올리면 커진다. 주소가 없는 로고는 링크 없이 보이기만 한다.
+  const logos = t.hero.logos.map(({ name, href }) => {
+    const cls = `kx-logo${name === "shopify" ? " kx-logo-shopify" : ""}`;
+    const inner = LOGOS[name](source);
+    if (!href) return `<span class="${cls}">${inner}</span>`;
+    const ext = /^https:/.test(href);
+    return `<a href="${esc(href)}" class="${cls}"${ext ? ' target="_blank" rel="noopener"' : ""}>${inner}</a>`;
+  }).join("");
   const hero = `
   <section class="kx-hero" data-kx-section="hero">
     <div class="kx-wrap kx-hero-grid">
@@ -100,7 +118,7 @@ function build({ esc, source, krDir }) {
     </div>
   </section>
   <section class="kx-logos" aria-label="${esc(t.hero.vals["로고 제목"] || "쓸 수 있는 쇼핑몰")}">
-    <div class="kx-marquee"><div class="kx-track">${logos}${logos.replace(/<(a|span) /g, '<$1 aria-hidden="true" tabindex="-1" ')}</div></div>
+    <div class="kx-logo-row">${logos}</div>
   </section>`;
 
   // ── 2·4·5. 펼치는 상자 ──
@@ -141,32 +159,33 @@ function build({ esc, source, krDir }) {
   </section>`;
 
   const sections = hero
-    + expander("what", "what", C.blue, C.blue, false)
+    + expander("what", "what", D.blue, D.blue, false)
     + fitting
-    + expander("how", "how", C.pink, C.pink, true)
-    + expander("why", "why", C.red, C.red, false);
-  return { sections, css: CSS, js: JS };
+    + expander("how", "how", D.rose, D.rose, true)
+    + expander("why", "why", D.red, D.red, false);
+  return { sections, css: FONT_CSS + "\n" + CSS, js: JS };
 }
 
 const CSS = `<style>
+  body, body * { font-family: ${FONT} !important; }
   .kx-wrap { max-width: 1120px; margin: 0 auto; padding: 0 clamp(1.25rem,4vw,2.5rem); box-sizing: border-box; }
   .kx-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.75rem; border-radius: 12px;
     font-size: 1rem; font-weight: 500; text-decoration: none; transition: background 140ms ease, color 140ms ease; box-sizing: border-box; }
-  /* 시안은 흰 테두리 글자였지만 회청색 바탕에서 흰 글자가 잘 안 읽혀(대비 약 2:1) 진한 글자로 */
-  .kx-btn-line { border: 1.5px solid ${C.ink}; color: ${C.ink}; }
-  .kx-btn-line:hover { background: ${C.ink}; color: #FFFFFF; }
+  /* 짙은 바탕 — 시안대로 흰 테두리 버튼 */
+  .kx-btn-line { border: 1.5px solid #FFFFFF; color: #FFFFFF; }
+  .kx-btn-line:hover { background: #FFFFFF; color: ${C.ink}; }
   .kx-btn-light { border: 1.5px solid #FFFFFF; background: #FFFFFF; color: ${C.ink}; }
-  .kx-btn-light:hover { background: ${C.ink}; border-color: ${C.ink}; color: #FFFFFF; }
-  .kx-btn-navy { border: 1.5px solid ${C.navy}; color: ${C.navy}; background: rgba(255,255,255,.35); min-width: 13rem; }
-  .kx-btn-navy:hover { background: ${C.navy}; color: #FFFFFF; }
+  .kx-btn-light:hover { background: transparent; color: #FFFFFF; }
+  .kx-btn-navy { border: 1.5px solid #FFFFFF; color: #FFFFFF; min-width: 13rem; }
+  .kx-btn-navy:hover { background: #FFFFFF; color: ${D.green}; }
 
   /* 1. 간판 */
-  .kx-hero { background: ${C.slate}; }
+  .kx-hero { background: ${D.slate}; }
   .kx-hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(2rem,5vw,4rem); align-items: center;
     padding-top: clamp(3rem,7vw,5.5rem); padding-bottom: clamp(3rem,7vw,5.5rem); }
-  .kx-eyebrow { margin: 0 0 1.25rem; font-size: 0.9375rem; font-weight: 700; color: ${C.ink}; }
-  .kx-hero h1 { margin: 0; font-size: clamp(2.375rem,5.6vw,4.25rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; color: ${C.ink}; }
-  .kx-lead { margin: 1.5rem 0 0; font-size: clamp(1rem,1.6vw,1.1875rem); line-height: 1.6; color: #1E293B; }
+  .kx-eyebrow { margin: 0 0 1.25rem; font-size: 0.9375rem; font-weight: 700; color: ${C.blue}; }
+  .kx-hero h1 { margin: 0; font-size: clamp(2.375rem,5.6vw,4.25rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; color: #FFFFFF; }
+  .kx-lead { margin: 1.5rem 0 0; font-size: clamp(1rem,1.6vw,1.1875rem); line-height: 1.6; color: rgba(255,255,255,.86); }
   .kx-cta { display: flex; flex-wrap: wrap; gap: 0.875rem; margin-top: 2.25rem; }
   .kx-fit { justify-self: end; width: min(100%, 360px); background: #F8FAFC; border-radius: 22px; padding: 1.5rem 1.25rem 1.25rem;
     box-shadow: 0 18px 40px -18px rgba(15,23,42,.35); text-align: center; box-sizing: border-box; }
@@ -186,34 +205,32 @@ const CSS = `<style>
   .kx-fit-arrow svg { width: 100%; height: 100%; display: block; }
   .kx-fit-arrow:disabled { opacity: 0.25; cursor: default; }
 
-  /* 로고 띠 — 왼쪽으로 흐름 */
-  .kx-logos { border-bottom: 1px solid #E2E8F0; padding: clamp(1.75rem,4vw,2.75rem) 0; overflow: hidden; }
-  .kx-marquee { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-  .kx-track { display: flex; width: max-content; animation: kx-flow 28s linear infinite; }
-  .kx-marquee:hover .kx-track { animation-play-state: paused; }
-  .kx-logo { display: inline-flex; align-items: center; gap: 0.375rem; height: 44px; margin: 0 clamp(2rem,5vw,4.5rem); color: #0F172A; text-decoration: none; opacity: 0.85; }
-  .kx-logo:hover { opacity: 1; }
+  /* 로고 줄 — 가운데 고정, 마우스를 올리면 커짐 */
+  .kx-logos { border-bottom: 1px solid #E2E8F0; padding: clamp(1.75rem,4vw,2.75rem) clamp(1.25rem,4vw,2.5rem); }
+  .kx-logo-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: clamp(1.5rem,5vw,4.5rem); max-width: 1120px; margin: 0 auto; }
+  .kx-logo { display: inline-flex; align-items: center; gap: 0.375rem; height: 52px; color: #0F172A; text-decoration: none; opacity: 0.85;
+    transition: transform 200ms cubic-bezier(.2,.7,.2,1), opacity 200ms ease; }
+  .kx-logo:hover, .kx-logo:focus-visible { transform: scale(1.18); opacity: 1; }
   .kx-logo img { height: 34px; width: auto; display: block; }
   .kx-logo-shopify span { font-size: 1.5rem; font-weight: 800; font-style: italic; letter-spacing: -0.02em; }
-  @keyframes kx-flow { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-  @media (prefers-reduced-motion: reduce) { .kx-track { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .kx-logo { transition: none; } }
 
   /* 2·4·5. 펼치는 상자 */
   .kx-sec { padding: clamp(2.5rem,6vw,4.5rem) 0 0; }
   .kx-box { display: grid; grid-template-columns: 73fr 27fr; min-height: clamp(22rem,42vw,30rem); border-radius: 22px; overflow: hidden;
-    border: 1px solid rgba(15,23,42,.12); background: #FFFFFF; transition: grid-template-columns 420ms cubic-bezier(.2,.7,.2,1); }
+    border: 1px solid var(--kx-c); background: #FFFFFF; transition: grid-template-columns 420ms cubic-bezier(.2,.7,.2,1); }
   .kx-box.kx-panel-first { grid-template-columns: 27fr 73fr; }
   .kx-box.is-open { grid-template-columns: 43fr 57fr; }
   .kx-box.kx-panel-first.is-open { grid-template-columns: 57fr 43fr; }
   .kx-panel-first .kx-panel { order: -1; }
   .kx-list { list-style: none; margin: 0; padding: clamp(2rem,5vw,4rem) clamp(1.5rem,4vw,3.5rem); background: var(--kx-c);
     display: flex; flex-direction: column; justify-content: center; gap: clamp(1rem,2.4vw,1.75rem); }
-  .kx-item { all: unset; box-sizing: border-box; cursor: pointer; font-size: clamp(1.25rem,2.4vw,1.75rem); font-weight: 800; color: ${C.ink};
+  .kx-item { all: unset; box-sizing: border-box; cursor: pointer; font-size: clamp(1.25rem,2.4vw,1.75rem); font-weight: 800; color: #FFFFFF;
     line-height: 1.25; transition: color 200ms ease; word-break: keep-all; }
-  .kx-item:focus-visible { outline: 2px solid ${C.ink}; outline-offset: 4px; border-radius: 4px; }
+  .kx-item:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 4px; border-radius: 4px; }
   .kx-key { font-size: 1.6em; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; letter-spacing: -0.02em; }
-  .kx-box.is-open .kx-item { color: rgba(15,23,42,.28); }
-  .kx-box.is-open .kx-item[aria-expanded="true"] { color: ${C.ink}; }
+  .kx-box.is-open .kx-item { color: rgba(255,255,255,.38); }
+  .kx-box.is-open .kx-item[aria-expanded="true"] { color: #FFFFFF; }
   .kx-panel { position: relative; display: flex; align-items: center; justify-content: center; padding: clamp(2rem,5vw,3.5rem) clamp(1.5rem,4vw,3rem); }
   .kx-word { font-size: clamp(2.5rem,6vw,4.75rem); font-weight: 800; color: var(--kx-w); letter-spacing: -0.02em; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
   .kx-box.is-open .kx-word { display: none; }
@@ -225,12 +242,13 @@ const CSS = `<style>
   @keyframes kx-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
   /* 3. 피팅룸 */
-  .kx-try { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2rem; background: ${C.green}; border-radius: 22px;
-    border: 1px solid rgba(15,23,42,.12); padding: clamp(2.5rem,6vw,4.5rem) clamp(1.5rem,5vw,4.5rem); }
-  .kx-try-word { margin: 0; font-size: clamp(3.5rem,9vw,6.5rem); font-weight: 800; color: rgba(15,23,42,.42); letter-spacing: -0.03em; line-height: 1; }
+  .kx-try { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2rem; background: ${D.green}; border-radius: 22px;
+    padding: clamp(2.5rem,6vw,4.5rem) clamp(1.5rem,5vw,4.5rem); }
+  /* '신어보기' 크기 = what·how·why 큰 글자와 같게(11/26 오너) */
+  .kx-try-word { margin: 0; font-size: clamp(2.5rem,6vw,4.75rem); font-weight: 800; color: ${C.green}; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
   .kx-try-text { text-align: right; }
-  .kx-try-text h2 { margin: 0; font-size: clamp(1.625rem,3.4vw,2.375rem); font-weight: 800; line-height: 1.3; color: ${C.ink}; letter-spacing: -0.02em; }
-  .kx-try-text p { margin: 1rem 0 1.5rem; font-size: 1rem; font-weight: 600; color: #1E293B; }
+  .kx-try-text h2 { margin: 0; font-size: clamp(1.625rem,3.4vw,2.375rem); font-weight: 800; line-height: 1.3; color: #FFFFFF; letter-spacing: -0.02em; }
+  .kx-try-text p { margin: 1rem 0 1.5rem; font-size: 1rem; font-weight: 600; color: rgba(255,255,255,.86); }
 
   @media (max-width: 860px) {
     .kx-hero-grid { grid-template-columns: 1fr; }
