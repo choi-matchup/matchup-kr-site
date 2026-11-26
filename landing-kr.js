@@ -13,8 +13,9 @@ const path = require("path");
 
 // 시안의 다섯 색(조임 → 여유 막대와 같은 줄) — 핏 카드 막대에 그대로 쓴다
 const C = { red: "#E89E9E", pink: "#F3C4C6", green: "#C8D9C4", blue: "#BCD8E3", slate: "#94ADB5", ink: "#0F172A", navy: "#1E2B47" };
-// 단락 배경은 같은 계열의 짙은 색(11/26 오너: 파스텔이라 흐려 보여 임팩트가 없다). 흰 글자 대비 4.5:1 이상.
-const D = { slate: "#2B4652", blue: "#1F5573", green: "#2F5A3D", rose: "#9A4555", red: "#8A3338" };
+// 카드는 매치업 기본 색(위 C) 그대로, 카드 바깥의 흰 바탕을 짙은 색으로(11/26 오너: 파스텔 카드가 흰 바탕에서 흐려 보임).
+// 시안의 카드 테두리 남색 계열. 머리글·바닥글은 사이트 것 그대로(흰색).
+const BG = "#1C2735";
 // 글꼴(11/26 오너): 프리텐다드 — 이 페이지 전체(머리글·바닥글 포함)
 const FONT = "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
 const FONT_CSS = '<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">';
@@ -159,33 +160,38 @@ function build({ esc, source, krDir }) {
   </section>`;
 
   const sections = hero
-    + expander("what", "what", D.blue, D.blue, false)
+    + expander("what", "what", C.blue, C.blue, false)
     + fitting
-    + expander("how", "how", D.rose, D.rose, true)
-    + expander("why", "why", D.red, D.red, false);
+    + expander("how", "how", C.pink, C.pink, true)
+    + expander("why", "why", C.red, C.red, false);
   return { sections, css: FONT_CSS + "\n" + CSS, js: JS };
 }
 
 const CSS = `<style>
   body, body * { font-family: ${FONT} !important; }
+  body, body > div:has(#faq) { background: ${BG} !important; }   /* 영어 첫 화면은 body 안의 감싸는 div가 흰 바탕을 깐다 */
+  /* 짙은 바탕 위의 '자주 묻는 질문'(가격 페이지에서 가져온 단락) */
+  #faq h2, #faq p:first-child { color: #FFFFFF !important; }
+  #faq p { color: rgba(255,255,255,.78) !important; }
+  #faq div { border-color: rgba(255,255,255,.16) !important; }
   .kx-wrap { max-width: 1120px; margin: 0 auto; padding: 0 clamp(1.25rem,4vw,2.5rem); box-sizing: border-box; }
   .kx-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.75rem; border-radius: 12px;
     font-size: 1rem; font-weight: 500; text-decoration: none; transition: background 140ms ease, color 140ms ease; box-sizing: border-box; }
-  /* 짙은 바탕 — 시안대로 흰 테두리 버튼 */
-  .kx-btn-line { border: 1.5px solid #FFFFFF; color: #FFFFFF; }
-  .kx-btn-line:hover { background: #FFFFFF; color: ${C.ink}; }
+  /* 시안은 흰 테두리 글자였지만 회청색 바탕에서 흰 글자가 잘 안 읽혀(대비 약 2:1) 진한 글자로 */
+  .kx-btn-line { border: 1.5px solid ${C.ink}; color: ${C.ink}; }
+  .kx-btn-line:hover { background: ${C.ink}; color: #FFFFFF; }
   .kx-btn-light { border: 1.5px solid #FFFFFF; background: #FFFFFF; color: ${C.ink}; }
-  .kx-btn-light:hover { background: transparent; color: #FFFFFF; }
-  .kx-btn-navy { border: 1.5px solid #FFFFFF; color: #FFFFFF; min-width: 13rem; }
-  .kx-btn-navy:hover { background: #FFFFFF; color: ${D.green}; }
+  .kx-btn-light:hover { background: ${C.ink}; border-color: ${C.ink}; color: #FFFFFF; }
+  .kx-btn-navy { border: 1.5px solid ${C.navy}; color: ${C.navy}; background: rgba(255,255,255,.35); min-width: 13rem; }
+  .kx-btn-navy:hover { background: ${C.navy}; color: #FFFFFF; }
 
   /* 1. 간판 */
-  .kx-hero { background: ${D.slate}; }
+  .kx-hero { background: ${C.slate}; }
   .kx-hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(2rem,5vw,4rem); align-items: center;
     padding-top: clamp(3rem,7vw,5.5rem); padding-bottom: clamp(3rem,7vw,5.5rem); }
-  .kx-eyebrow { margin: 0 0 1.25rem; font-size: 0.9375rem; font-weight: 700; color: ${C.blue}; }
-  .kx-hero h1 { margin: 0; font-size: clamp(2.375rem,5.6vw,4.25rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; color: #FFFFFF; }
-  .kx-lead { margin: 1.5rem 0 0; font-size: clamp(1rem,1.6vw,1.1875rem); line-height: 1.6; color: rgba(255,255,255,.86); }
+  .kx-eyebrow { margin: 0 0 1.25rem; font-size: 0.9375rem; font-weight: 700; color: ${C.ink}; }
+  .kx-hero h1 { margin: 0; font-size: clamp(2.375rem,5.6vw,4.25rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; color: ${C.ink}; }
+  .kx-lead { margin: 1.5rem 0 0; font-size: clamp(1rem,1.6vw,1.1875rem); line-height: 1.6; color: #1E293B; }
   .kx-cta { display: flex; flex-wrap: wrap; gap: 0.875rem; margin-top: 2.25rem; }
   .kx-fit { justify-self: end; width: min(100%, 360px); background: #F8FAFC; border-radius: 22px; padding: 1.5rem 1.25rem 1.25rem;
     box-shadow: 0 18px 40px -18px rgba(15,23,42,.35); text-align: center; box-sizing: border-box; }
@@ -206,31 +212,31 @@ const CSS = `<style>
   .kx-fit-arrow:disabled { opacity: 0.25; cursor: default; }
 
   /* 로고 줄 — 가운데 고정, 마우스를 올리면 커짐 */
-  .kx-logos { border-bottom: 1px solid #E2E8F0; padding: clamp(1.75rem,4vw,2.75rem) clamp(1.25rem,4vw,2.5rem); }
+  .kx-logos { border-bottom: 1px solid rgba(255,255,255,.12); padding: clamp(1.75rem,4vw,2.75rem) clamp(1.25rem,4vw,2.5rem); }
   .kx-logo-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: clamp(1.5rem,5vw,4.5rem); max-width: 1120px; margin: 0 auto; }
-  .kx-logo { display: inline-flex; align-items: center; gap: 0.375rem; height: 52px; color: #0F172A; text-decoration: none; opacity: 0.85;
+  .kx-logo { display: inline-flex; align-items: center; gap: 0.375rem; height: 52px; color: #FFFFFF; text-decoration: none; opacity: 0.85;
     transition: transform 200ms cubic-bezier(.2,.7,.2,1), opacity 200ms ease; }
   .kx-logo:hover, .kx-logo:focus-visible { transform: scale(1.18); opacity: 1; }
-  .kx-logo img { height: 34px; width: auto; display: block; }
+  .kx-logo img { height: 34px; width: auto; display: block; filter: brightness(0) invert(1); }   /* 짙은 바탕 — 로고를 흰색으로 */
   .kx-logo-shopify span { font-size: 1.5rem; font-weight: 800; font-style: italic; letter-spacing: -0.02em; }
   @media (prefers-reduced-motion: reduce) { .kx-logo { transition: none; } }
 
   /* 2·4·5. 펼치는 상자 */
   .kx-sec { padding: clamp(2.5rem,6vw,4.5rem) 0 0; }
   .kx-box { display: grid; grid-template-columns: 73fr 27fr; min-height: clamp(22rem,42vw,30rem); border-radius: 22px; overflow: hidden;
-    border: 1px solid var(--kx-c); background: #FFFFFF; transition: grid-template-columns 420ms cubic-bezier(.2,.7,.2,1); }
+    border: 0; background: #FFFFFF; transition: grid-template-columns 420ms cubic-bezier(.2,.7,.2,1); }
   .kx-box.kx-panel-first { grid-template-columns: 27fr 73fr; }
   .kx-box.is-open { grid-template-columns: 43fr 57fr; }
   .kx-box.kx-panel-first.is-open { grid-template-columns: 57fr 43fr; }
   .kx-panel-first .kx-panel { order: -1; }
   .kx-list { list-style: none; margin: 0; padding: clamp(2rem,5vw,4rem) clamp(1.5rem,4vw,3.5rem); background: var(--kx-c);
     display: flex; flex-direction: column; justify-content: center; gap: clamp(1rem,2.4vw,1.75rem); }
-  .kx-item { all: unset; box-sizing: border-box; cursor: pointer; font-size: clamp(1.25rem,2.4vw,1.75rem); font-weight: 800; color: #FFFFFF;
+  .kx-item { all: unset; box-sizing: border-box; cursor: pointer; font-size: clamp(1.25rem,2.4vw,1.75rem); font-weight: 800; color: ${C.ink};
     line-height: 1.25; transition: color 200ms ease; word-break: keep-all; }
-  .kx-item:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 4px; border-radius: 4px; }
+  .kx-item:focus-visible { outline: 2px solid ${C.ink}; outline-offset: 4px; border-radius: 4px; }
   .kx-key { font-size: 1.6em; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; letter-spacing: -0.02em; }
-  .kx-box.is-open .kx-item { color: rgba(255,255,255,.38); }
-  .kx-box.is-open .kx-item[aria-expanded="true"] { color: #FFFFFF; }
+  .kx-box.is-open .kx-item { color: rgba(15,23,42,.28); }
+  .kx-box.is-open .kx-item[aria-expanded="true"] { color: ${C.ink}; }
   .kx-panel { position: relative; display: flex; align-items: center; justify-content: center; padding: clamp(2rem,5vw,3.5rem) clamp(1.5rem,4vw,3rem); }
   .kx-word { font-size: clamp(2.5rem,6vw,4.75rem); font-weight: 800; color: var(--kx-w); letter-spacing: -0.02em; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
   .kx-box.is-open .kx-word { display: none; }
@@ -242,13 +248,13 @@ const CSS = `<style>
   @keyframes kx-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
   /* 3. 피팅룸 */
-  .kx-try { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2rem; background: ${D.green}; border-radius: 22px;
+  .kx-try { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2rem; background: ${C.green}; border-radius: 22px;
     padding: clamp(2.5rem,6vw,4.5rem) clamp(1.5rem,5vw,4.5rem); }
   /* '신어보기' 크기 = what·how·why 큰 글자와 같게(11/26 오너) */
-  .kx-try-word { margin: 0; font-size: clamp(2.5rem,6vw,4.75rem); font-weight: 800; color: ${C.green}; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
+  .kx-try-word { margin: 0; font-size: clamp(2.5rem,6vw,4.75rem); font-weight: 800; color: rgba(15,23,42,.42); letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
   .kx-try-text { text-align: right; }
-  .kx-try-text h2 { margin: 0; font-size: clamp(1.625rem,3.4vw,2.375rem); font-weight: 800; line-height: 1.3; color: #FFFFFF; letter-spacing: -0.02em; }
-  .kx-try-text p { margin: 1rem 0 1.5rem; font-size: 1rem; font-weight: 600; color: rgba(255,255,255,.86); }
+  .kx-try-text h2 { margin: 0; font-size: clamp(1.625rem,3.4vw,2.375rem); font-weight: 800; line-height: 1.3; color: ${C.ink}; letter-spacing: -0.02em; }
+  .kx-try-text p { margin: 1rem 0 1.5rem; font-size: 1rem; font-weight: 600; color: #1E293B; }
 
   @media (max-width: 860px) {
     .kx-hero-grid { grid-template-columns: 1fr; }
