@@ -595,6 +595,8 @@ async function homePage(ctx, problems) {
   if (!faq) throw new Error(`Korean site: section "Questions" not found on ${source}/pricing — layout changed; build-kr.js needs a look`);
   if (!/<footer\b/.test(en)) throw new Error(`Korean site: no <footer> on ${source}/ — layout changed; build-kr.js needs a look`);
   en = en.replace(/[ \t]*<section[^>]*data-screen-label="[^"]*"[\s\S]*?<\/section>\n?/g, "");
+  // 단락 사이 1px 구분선(남으면 머리글 아래 줄이 겹쳐 두꺼워 보인다)
+  en = en.replace(/[ \t]*<div style="padding:0 clamp\([^"]*\)"><div style="max-width:1120px; margin:0 auto; height:1px; background:#E2E8F0"><\/div><\/div>\n?/g, "");
   en = en.replace(/([ \t]*<footer\b)/, `{{KR_HOME}}\n${faq.replace("<section ", '<section id="faq" ')}$1`);
   const table = readTable((x) => problems.push(x), ["fitting-room.ko.txt", "pricing.ko.txt"]);
   let html = koreanize(en, { ...ctx, table, enUrl: "/" });

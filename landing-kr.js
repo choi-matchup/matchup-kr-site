@@ -177,23 +177,23 @@ const CSS = `<style>
   .kx-wrap { max-width: 1120px; margin: 0 auto; padding: 0 clamp(1.25rem,4vw,2.5rem); box-sizing: border-box; }
   .kx-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.75rem; border-radius: 12px;
     font-size: 1rem; font-weight: 500; text-decoration: none; transition: background 140ms ease, color 140ms ease; box-sizing: border-box; }
-  /* 시안은 흰 테두리 글자였지만 회청색 바탕에서 흰 글자가 잘 안 읽혀(대비 약 2:1) 진한 글자로 */
+  /* 간판은 흰 바탕(11/26 오너) — 테두리 버튼 + 진한 채움 버튼 */
   .kx-btn-line { border: 1.5px solid ${C.ink}; color: ${C.ink}; }
   .kx-btn-line:hover { background: ${C.ink}; color: #FFFFFF; }
-  .kx-btn-light { border: 1.5px solid #FFFFFF; background: #FFFFFF; color: ${C.ink}; }
-  .kx-btn-light:hover { background: ${C.ink}; border-color: ${C.ink}; color: #FFFFFF; }
+  .kx-btn-light { border: 1.5px solid ${C.ink}; background: ${C.ink}; color: #FFFFFF; }
+  .kx-btn-light:hover { background: ${C.navy}; border-color: ${C.navy}; color: #FFFFFF; }
   .kx-btn-navy { border: 1.5px solid ${C.navy}; color: ${C.navy}; background: rgba(255,255,255,.35); min-width: 13rem; }
   .kx-btn-navy:hover { background: ${C.navy}; color: #FFFFFF; }
 
   /* 1. 간판 */
-  .kx-hero { background: ${C.slate}; }
+  .kx-hero { background: #FFFFFF; }
   .kx-hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(2rem,5vw,4rem); align-items: center;
     padding-top: clamp(3rem,7vw,5.5rem); padding-bottom: clamp(3rem,7vw,5.5rem); }
   .kx-eyebrow { margin: 0 0 1.25rem; font-size: 0.9375rem; font-weight: 700; color: ${C.ink}; }
   .kx-hero h1 { margin: 0; font-size: clamp(2.375rem,5.6vw,4.25rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; color: ${C.ink}; }
-  .kx-lead { margin: 1.5rem 0 0; font-size: clamp(1rem,1.6vw,1.1875rem); line-height: 1.6; color: #1E293B; }
+  .kx-lead { margin: 1.5rem 0 0; font-size: clamp(1rem,1.6vw,1.1875rem); line-height: 1.6; color: #475569; }
   .kx-cta { display: flex; flex-wrap: wrap; gap: 0.875rem; margin-top: 2.25rem; }
-  .kx-fit { justify-self: end; width: min(100%, 360px); background: #F8FAFC; border-radius: 22px; padding: 1.5rem 1.25rem 1.25rem;
+  .kx-fit { justify-self: end; width: min(100%, 360px); background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 22px; padding: 1.5rem 1.25rem 1.25rem;
     box-shadow: 0 18px 40px -18px rgba(15,23,42,.35); text-align: center; box-sizing: border-box; }
   .kx-fit-title { margin: 0; font-size: 1.0625rem; font-weight: 700; color: #334155; }
   .kx-fit-feet { position: relative; aspect-ratio: 380 / 385; width: 82%; margin: 0.75rem auto 0; }
