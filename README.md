@@ -4,6 +4,7 @@
 보여준다(rewrite). 그래서 주소는 matchup.fit/kr 그대로이고, 이 저장소·Vercel 프로젝트는 대표님 것이다.
 
 ## 어떻게 만들어지나
+- **주소(2026-11-26~)**: `/kr` = 셀러용 첫 화면(오너 시안), `/kr/fitting-room` = 한국 피팅룸(그 전엔 `/kr`), `/kr/<신발>` = 신발 페이지. 앱(matchup-app `utils/fittingRoomSite.ts`)도 한국 피팅룸을 `/kr/fitting-room`으로 연다.
 `node build-kr.js` 한 번에 `dist/`가 만들어진다(Vercel 빌드 명령).
 
 - **틀(디자인)**: 운영 중인 영어 피팅룸 페이지(matchup.fit/fitting-room)와 신발 페이지를 빌드할 때마다 읽어 같은 모양으로 만든다.
@@ -15,6 +16,7 @@
 ## 고칠 때
 | 무엇 | 어디서 |
 |---|---|
+| **첫 화면(/kr, 셀러용 랜딩)** 문구·버튼 주소 | 이 저장소 `kr/landing.ko.txt`(고치는 법이 파일 맨 위에). 모양·동작은 `landing-kr.js` |
 | 신발 보이기·순서·이름·소개 글 | 어드민 '나라별 사이트' → 저장 → '사이트에 반영' |
 | 첫 화면·메뉴·버튼 문구 | 이 저장소 `kr/fitting-room.ko.txt` |
 | 신발 페이지 고정 문구(내 사이즈 찾기, QR 팝업 등) | `build-kr.js` 맨 위 `KO` |

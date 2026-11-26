@@ -40,7 +40,8 @@ EN: Menu
 KO: 메뉴
 DROP: Blog
 LINK: / -> /kr
-LINK: /fitting-room -> /kr
+# 2026-11-26: /kr은 셀러용 첫 화면, 피팅룸은 /kr/fitting-room
+LINK: /fitting-room -> /kr/fitting-room
 LINK: /how-it-works -> /kr/how-it-works
 LINK: /pricing -> /kr/pricing
 LINK: /contact -> /kr/contact

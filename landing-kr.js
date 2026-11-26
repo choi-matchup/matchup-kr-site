@@ -1,0 +1,285 @@
+/**
+ * matchup.fit/kr 첫 화면 — 셀러용 랜딩(2026-11-26 오너 시안 프레젠테이션1.pdf).
+ * 문구는 kr/landing.ko.txt, 머리글·바닥글·글꼴은 build-kr.js가 영어 첫 화면(matchup.fit/)에서 가져와 한국어로 바꾼다.
+ * 이 파일은 그 사이에 들어가는 단락(간판·what·피팅룸·how·why)과 그 CSS·동작만 만든다.
+ *
+ * what·how·why 상자: 왼쪽(how는 오른쪽) 목록 줄에 마우스를 올리면(휴대폰은 누르면) 큰 낱말(what) 자리의
+ * 흰 칸이 넓어지면서 그 줄의 설명이 나온다. 설명이 길면 상자가 세로로 늘어난다.
+ */
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+
+// 시안의 다섯 색(조임 → 여유 막대와 같은 줄) — 단락마다 하나씩
+const C = { red: "#E89E9E", pink: "#F3C4C6", green: "#C8D9C4", blue: "#BCD8E3", slate: "#94ADB5", ink: "#0F172A", navy: "#1E2B47" };
+
+function parse(file) {
+  const out = {};
+  let cur = null;
+  let item = null;
+  fs.readFileSync(file, "utf8").split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trimEnd();
+    if (!line.trim() || line.startsWith("#")) return;
+    const sec = line.match(/^\[(\w+)\]$/);
+    if (sec) { cur = out[sec[1]] = { vals: {}, buttons: [], items: [] }; item = null; return; }
+    if (!cur) throw new Error(`kr/landing.ko.txt line ${i + 1}: write a [section] line first`);
+    if (line.startsWith("* ")) { item = { label: line.slice(2).trim(), detail: [] }; cur.items.push(item); return; }
+    if (line.startsWith("- ")) {
+      if (!item) throw new Error(`kr/landing.ko.txt line ${i + 1}: a "- " line needs a "* " line above it`);
+      item.detail.push({ bullet: true, text: line.slice(2).trim() }); return;
+    }
+    const kv = line.match(/^([^:]+):\s*(.*)$/);
+    if (kv && !item) {
+      const [, k, v] = kv;
+      if (k.trim() === "버튼") {
+        const [label, href] = v.split("->").map(s => s.trim());
+        if (!label || !href) throw new Error(`kr/landing.ko.txt line ${i + 1}: 버튼: 글자 -> 주소`);
+        cur.buttons.push({ label, href });
+      } else cur.vals[k.trim()] = v.trim();
+      return;
+    }
+    if (!item) throw new Error(`kr/landing.ko.txt line ${i + 1}: write "키: 값", "* 줄" or "- 설명"`);
+    item.detail.push({ bullet: false, text: line.trim() });
+  });
+  for (const need of ["hero", "what", "fitting", "how", "why"]) {
+    if (!out[need]) throw new Error(`kr/landing.ko.txt: [${need}] section is missing`);
+  }
+  return out;
+}
+
+function build({ esc, source, krDir }) {
+  const t = parse(path.join(krDir, "landing.ko.txt"));
+  const lines = (s) => esc(s || "").split("|").join("<br>");
+  const marked = (s) => esc(s).replace(/\*([^*]+)\*/g, '<span class="kx-key">$1</span>');
+  const btn = (b, cls) => {
+    const ext = /^https?:/.test(b.href);
+    return `<a class="${cls}" href="${esc(b.href)}"${ext ? ' rel="noopener"' : ""}>${esc(b.label)}</a>`;
+  };
+  const v = (sec, k) => {
+    const x = t[sec].vals[k];
+    if (x === undefined) throw new Error(`kr/landing.ko.txt [${sec}]: "${k}:" line is missing`);
+    return x;
+  };
+
+  // ── 1. 간판 ──
+  const sizes = [[260, "US 8"], [270, "US 9"], [280, "US 10"]];
+  const start = sizes.length - 1;   // 시안: 280에서 시작
+  const card = `
+        <div class="kx-fit" data-kx-fit aria-label="사이즈별 착용감 예시">
+          <p class="kx-fit-title">이 신발에서의 내 핏</p>
+          <div class="kx-fit-feet">${sizes.map(([mm], i) =>
+            `<img src="/kr/img/fit-feet-${mm}.webp" alt="${mm} 사이즈를 신었을 때 두 발 부위별 착용감" width="380" height="385"${i === start ? ' class="is-on"' : ' aria-hidden="true"'}>`).join("")}</div>
+          <div class="kx-fit-bar"><span>조임</span><span>여유</span></div>
+          <i class="kx-fit-scale" aria-hidden="true"></i>
+          <p class="kx-fit-note">사이즈를 키우거나 줄였을 때 발의 각 부위에<br>어떻게 착용감이 달라지는지 확인해 보세요.</p>
+          <div class="kx-fit-size">
+            <button type="button" class="kx-fit-arrow" data-d="-1" aria-label="한 치수 작게"><svg viewBox="0 0 12 22" aria-hidden="true"><path d="M10.5 1.5 1.5 11l9 9.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+            <p aria-live="polite">${sizes.map(([mm, us], i) => `<span data-i="${i}"${i === start ? "" : " hidden"}><b>${mm}</b><small>${us} · US Men's</small></span>`).join("")}</p>
+            <button type="button" class="kx-fit-arrow" data-d="1" aria-label="한 치수 크게"><svg viewBox="0 0 12 22" aria-hidden="true"><path d="M1.5 1.5 10.5 11l-9 9.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          </div>
+        </div>`;
+
+  // 로고 띠: 왼쪽으로 흐른다(같은 줄을 두 번 이어 붙여 끊김 없이). 움직임 줄이기 설정이면 멈춘다.
+  const logos = [
+    `<a href="https://apps.shopify.com/matchup-fit" target="_blank" rel="noopener" class="kx-logo kx-logo-shopify"><img src="/kr/img/logos/shopify.svg" alt="" width="30" height="30"><span>shopify</span></a>`,
+    `<a href="https://store.cafe24.com/kr/apps/47927" target="_blank" rel="noopener" class="kx-logo"><img src="${source}/assets/logo/cafe24.svg" alt="카페24" width="112" height="20" style="height:22px;width:auto"></a>`,
+    `<span class="kx-logo"><img src="/kr/img/logos/wordpress.svg" alt="워드프레스" width="44" height="44"></span>`,
+    `<span class="kx-logo"><img src="/kr/img/logos/woo.svg" alt="우커머스" width="48" height="48" style="height:48px"></span>`,
+    `<span class="kx-logo"><img src="/kr/img/logos/wix.svg" alt="윅스" width="64" height="44" style="width:64px"></span>`,
+  ].join("");
+  const hero = `
+  <section class="kx-hero" data-kx-section="hero">
+    <div class="kx-wrap kx-hero-grid">
+      <div class="kx-hero-text">
+        <p class="kx-eyebrow">${esc(v("hero", "작은 제목"))}</p>
+        <h1>${lines(v("hero", "제목"))}</h1>
+        <p class="kx-lead">${lines(v("hero", "설명"))}</p>
+        <div class="kx-cta">${t.hero.buttons.map((b, i) => btn(b, i === 0 ? "kx-btn kx-btn-line" : "kx-btn kx-btn-light")).join("")}</div>
+      </div>${card}
+    </div>
+  </section>
+  <section class="kx-logos" aria-label="${esc(t.hero.vals["로고 제목"] || "쓸 수 있는 쇼핑몰")}">
+    <div class="kx-marquee"><div class="kx-track">${logos}${logos.replace(/<(a|span) /g, '<$1 aria-hidden="true" tabindex="-1" ')}</div></div>
+  </section>`;
+
+  // ── 2·4·5. 펼치는 상자 ──
+  const expander = (key, word, color, wordColor, panelFirst) => {
+    const items = t[key].items;
+    if (!items.length) throw new Error(`kr/landing.ko.txt [${key}]: needs "* " lines`);
+    const list = items.map((it, i) =>
+      `<li><button type="button" class="kx-item" data-i="${i}" aria-expanded="false" aria-controls="kx-${key}-${i}">${marked(it.label)}</button></li>`).join("");
+    const details = items.map((it, i) => {
+      const bul = it.detail.filter(d => d.bullet).map(d => `<li>${marked(d.text)}</li>`).join("");
+      const par = it.detail.filter(d => !d.bullet).map(d => `<p>${marked(d.text)}</p>`).join("");
+      return `<div class="kx-detail" id="kx-${key}-${i}" data-i="${i}" hidden>${par}${bul ? `<ul>${bul}</ul>` : ""}</div>`;
+    }).join("");
+    return `
+  <section class="kx-sec" id="${key}" data-kx-section="${key}">
+    <div class="kx-wrap">
+      <div class="kx-box${panelFirst ? " kx-panel-first" : ""}" data-kx style="--kx-c:${color}; --kx-w:${wordColor}">
+        <ul class="kx-list" aria-label="${esc(word)}">${list}</ul>
+        <div class="kx-panel"><span class="kx-word" aria-hidden="true">${esc(word)}</span>${details}</div>
+      </div>
+    </div>
+  </section>`;
+  };
+
+  // ── 3. 피팅룸 ──
+  const fitting = `
+  <section class="kx-sec" id="fitting" data-kx-section="fitting">
+    <div class="kx-wrap">
+      <div class="kx-try">
+        <p class="kx-try-word" aria-hidden="true">${esc(v("fitting", "큰 글자"))}</p>
+        <div class="kx-try-text">
+          <h2>${lines(v("fitting", "제목"))}</h2>
+          <p>${lines(v("fitting", "설명"))}</p>
+          ${t.fitting.buttons.map(b => btn(b, "kx-btn kx-btn-navy")).join("")}
+        </div>
+      </div>
+    </div>
+  </section>`;
+
+  const sections = hero
+    + expander("what", "what", C.blue, C.blue, false)
+    + fitting
+    + expander("how", "how", C.pink, C.pink, true)
+    + expander("why", "why", C.red, C.red, false);
+  return { sections, css: CSS, js: JS };
+}
+
+const CSS = `<style>
+  .kx-wrap { max-width: 1120px; margin: 0 auto; padding: 0 clamp(1.25rem,4vw,2.5rem); box-sizing: border-box; }
+  .kx-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.75rem; border-radius: 12px;
+    font-size: 1rem; font-weight: 500; text-decoration: none; transition: background 140ms ease, color 140ms ease; box-sizing: border-box; }
+  /* 시안은 흰 테두리 글자였지만 회청색 바탕에서 흰 글자가 잘 안 읽혀(대비 약 2:1) 진한 글자로 */
+  .kx-btn-line { border: 1.5px solid ${C.ink}; color: ${C.ink}; }
+  .kx-btn-line:hover { background: ${C.ink}; color: #FFFFFF; }
+  .kx-btn-light { border: 1.5px solid #FFFFFF; background: #FFFFFF; color: ${C.ink}; }
+  .kx-btn-light:hover { background: ${C.ink}; border-color: ${C.ink}; color: #FFFFFF; }
+  .kx-btn-navy { border: 1.5px solid ${C.navy}; color: ${C.navy}; background: rgba(255,255,255,.35); min-width: 13rem; }
+  .kx-btn-navy:hover { background: ${C.navy}; color: #FFFFFF; }
+
+  /* 1. 간판 */
+  .kx-hero { background: ${C.slate}; }
+  .kx-hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(2rem,5vw,4rem); align-items: center;
+    padding-top: clamp(3rem,7vw,5.5rem); padding-bottom: clamp(3rem,7vw,5.5rem); }
+  .kx-eyebrow { margin: 0 0 1.25rem; font-size: 0.9375rem; font-weight: 700; color: ${C.ink}; }
+  .kx-hero h1 { margin: 0; font-size: clamp(2.375rem,5.6vw,4.25rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; color: ${C.ink}; }
+  .kx-lead { margin: 1.5rem 0 0; font-size: clamp(1rem,1.6vw,1.1875rem); line-height: 1.6; color: #1E293B; }
+  .kx-cta { display: flex; flex-wrap: wrap; gap: 0.875rem; margin-top: 2.25rem; }
+  .kx-fit { justify-self: end; width: min(100%, 360px); background: #F8FAFC; border-radius: 22px; padding: 1.5rem 1.25rem 1.25rem;
+    box-shadow: 0 18px 40px -18px rgba(15,23,42,.35); text-align: center; box-sizing: border-box; }
+  .kx-fit-title { margin: 0; font-size: 1.0625rem; font-weight: 700; color: #334155; }
+  .kx-fit-feet { position: relative; aspect-ratio: 380 / 385; width: 82%; margin: 0.75rem auto 0; }
+  .kx-fit-feet img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 220ms ease; }
+  .kx-fit-feet img.is-on { opacity: 1; }
+  .kx-fit-bar { display: flex; justify-content: space-between; width: 72%; margin: 0.5rem auto 0.25rem; font-size: 0.75rem; color: #334155; }
+  .kx-fit-scale { display: block; width: 72%; height: 10px; margin: 0 auto;
+    background: linear-gradient(90deg, ${C.red} 0 20%, ${C.pink} 20% 40%, ${C.green} 40% 60%, ${C.blue} 60% 80%, ${C.slate} 80% 100%); }
+  .kx-fit-note { margin: 0.875rem 0 0; font-size: 0.75rem; line-height: 1.55; color: #475569; }
+  .kx-fit-size { display: flex; align-items: center; justify-content: space-between; margin-top: 0.75rem; }
+  .kx-fit-size p { margin: 0; }
+  .kx-fit-size b { display: block; font-size: 2rem; font-weight: 800; line-height: 1.1; color: ${C.ink}; }
+  .kx-fit-size small { font-size: 0.75rem; color: #64748B; }
+  .kx-fit-arrow { width: 44px; height: 44px; border: 0; background: none; color: #334155; cursor: pointer; padding: 10px 14px; }
+  .kx-fit-arrow svg { width: 100%; height: 100%; display: block; }
+  .kx-fit-arrow:disabled { opacity: 0.25; cursor: default; }
+
+  /* 로고 띠 — 왼쪽으로 흐름 */
+  .kx-logos { border-bottom: 1px solid #E2E8F0; padding: clamp(1.75rem,4vw,2.75rem) 0; overflow: hidden; }
+  .kx-marquee { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .kx-track { display: flex; width: max-content; animation: kx-flow 28s linear infinite; }
+  .kx-marquee:hover .kx-track { animation-play-state: paused; }
+  .kx-logo { display: inline-flex; align-items: center; gap: 0.375rem; height: 44px; margin: 0 clamp(2rem,5vw,4.5rem); color: #0F172A; text-decoration: none; opacity: 0.85; }
+  .kx-logo:hover { opacity: 1; }
+  .kx-logo img { height: 34px; width: auto; display: block; }
+  .kx-logo-shopify span { font-size: 1.5rem; font-weight: 800; font-style: italic; letter-spacing: -0.02em; }
+  @keyframes kx-flow { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .kx-track { animation: none; } }
+
+  /* 2·4·5. 펼치는 상자 */
+  .kx-sec { padding: clamp(2.5rem,6vw,4.5rem) 0 0; }
+  .kx-box { display: grid; grid-template-columns: 73fr 27fr; min-height: clamp(22rem,42vw,30rem); border-radius: 22px; overflow: hidden;
+    border: 1px solid rgba(15,23,42,.12); background: #FFFFFF; transition: grid-template-columns 420ms cubic-bezier(.2,.7,.2,1); }
+  .kx-box.kx-panel-first { grid-template-columns: 27fr 73fr; }
+  .kx-box.is-open { grid-template-columns: 43fr 57fr; }
+  .kx-box.kx-panel-first.is-open { grid-template-columns: 57fr 43fr; }
+  .kx-panel-first .kx-panel { order: -1; }
+  .kx-list { list-style: none; margin: 0; padding: clamp(2rem,5vw,4rem) clamp(1.5rem,4vw,3.5rem); background: var(--kx-c);
+    display: flex; flex-direction: column; justify-content: center; gap: clamp(1rem,2.4vw,1.75rem); }
+  .kx-item { all: unset; box-sizing: border-box; cursor: pointer; font-size: clamp(1.25rem,2.4vw,1.75rem); font-weight: 800; color: ${C.ink};
+    line-height: 1.25; transition: color 200ms ease; word-break: keep-all; }
+  .kx-item:focus-visible { outline: 2px solid ${C.ink}; outline-offset: 4px; border-radius: 4px; }
+  .kx-key { font-size: 1.6em; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; letter-spacing: -0.02em; }
+  .kx-box.is-open .kx-item { color: rgba(15,23,42,.28); }
+  .kx-box.is-open .kx-item[aria-expanded="true"] { color: ${C.ink}; }
+  .kx-panel { position: relative; display: flex; align-items: center; justify-content: center; padding: clamp(2rem,5vw,3.5rem) clamp(1.5rem,4vw,3rem); }
+  .kx-word { font-size: clamp(2.5rem,6vw,4.75rem); font-weight: 800; color: var(--kx-w); letter-spacing: -0.02em; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+  .kx-box.is-open .kx-word { display: none; }
+  .kx-detail { width: 100%; animation: kx-in 320ms ease both; }
+  .kx-detail p { margin: 0 0 1rem; font-size: 1.0625rem; line-height: 1.7; color: #1E293B; }
+  .kx-detail ul { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 1.1rem; }
+  .kx-detail li { font-size: clamp(1rem,1.6vw,1.1875rem); font-weight: 700; line-height: 1.55; color: ${C.ink}; }
+  .kx-detail .kx-key { font-size: 1em; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  @keyframes kx-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* 3. 피팅룸 */
+  .kx-try { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2rem; background: ${C.green}; border-radius: 22px;
+    border: 1px solid rgba(15,23,42,.12); padding: clamp(2.5rem,6vw,4.5rem) clamp(1.5rem,5vw,4.5rem); }
+  .kx-try-word { margin: 0; font-size: clamp(3.5rem,9vw,6.5rem); font-weight: 800; color: rgba(15,23,42,.42); letter-spacing: -0.03em; line-height: 1; }
+  .kx-try-text { text-align: right; }
+  .kx-try-text h2 { margin: 0; font-size: clamp(1.625rem,3.4vw,2.375rem); font-weight: 800; line-height: 1.3; color: ${C.ink}; letter-spacing: -0.02em; }
+  .kx-try-text p { margin: 1rem 0 1.5rem; font-size: 1rem; font-weight: 600; color: #1E293B; }
+
+  @media (max-width: 860px) {
+    .kx-hero-grid { grid-template-columns: 1fr; }
+    .kx-fit { justify-self: center; }
+    .kx-try { grid-template-columns: 1fr; }
+    .kx-try-text { text-align: left; }
+  }
+  @media (max-width: 719.98px) {
+    /* 휴대폰: 목록 위, 설명 아래(누르면 펼침) */
+    .kx-box, .kx-box.is-open, .kx-box.kx-panel-first, .kx-box.kx-panel-first.is-open { grid-template-columns: 1fr; min-height: 0; }
+    .kx-panel-first .kx-panel { order: 0; }
+    .kx-panel { min-height: 9rem; }
+  }
+</style>`;
+
+// 동작: 마우스를 올리면 펼침, 상자에서 나가면 접힘. 누르기(휴대폰)·키보드는 그 줄을 열고 닫는다.
+const JS = `<script>
+(function () {
+  document.querySelectorAll("[data-kx]").forEach(function (box) {
+    var items = box.querySelectorAll(".kx-item"), details = box.querySelectorAll(".kx-detail");
+    function show(i) {
+      box.classList.toggle("is-open", i !== null);
+      items.forEach(function (b) { b.setAttribute("aria-expanded", String(b.getAttribute("data-i") === String(i))); });
+      details.forEach(function (d) { d.hidden = d.getAttribute("data-i") !== String(i); });
+    }
+    var hover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    items.forEach(function (b) {
+      var i = b.getAttribute("data-i");
+      if (hover) b.addEventListener("mouseenter", function () { show(i); });
+      b.addEventListener("click", function () { show(b.getAttribute("aria-expanded") === "true" && !hover ? null : i); });
+      // 키보드로 왔을 때만 연다(누르기는 focus와 click이 같이 와서 열자마자 닫힌다)
+      b.addEventListener("focus", function () { try { if (b.matches(":focus-visible")) show(i); } catch (e) {} });
+    });
+    if (hover) box.addEventListener("mouseleave", function () { show(null); });
+  });
+  var fit = document.querySelector("[data-kx-fit]");
+  if (fit) {
+    var imgs = fit.querySelectorAll(".kx-fit-feet img"), labels = fit.querySelectorAll(".kx-fit-size span"),
+        arrows = fit.querySelectorAll(".kx-fit-arrow"), cur = imgs.length - 1;
+    function go(n) {
+      cur = Math.max(0, Math.min(imgs.length - 1, n));
+      imgs.forEach(function (im, i) { im.classList.toggle("is-on", i === cur); if (i === cur) im.removeAttribute("aria-hidden"); else im.setAttribute("aria-hidden", "true"); });
+      labels.forEach(function (s, i) { s.hidden = i !== cur; });
+      arrows[0].disabled = cur === 0; arrows[1].disabled = cur === imgs.length - 1;
+    }
+    arrows.forEach(function (a) { a.addEventListener("click", function () { go(cur + Number(a.getAttribute("data-d"))); }); });
+    go(cur);
+  }
+})();
+</script>`;
+
+module.exports = { build, parse };

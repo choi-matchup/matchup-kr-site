@@ -5,7 +5,9 @@
  * 2026-11-17 오너: "원래 사이트 내용을 그대로". 빌드할 때마다 운영 중인 영어 사이트
  * (KR_SOURCE_SITE, 기본 https://matchup.fit)의 피팅룸 페이지와 신발 페이지를 읽어 같은 틀로 만든다.
  * 미국 관리자가 디자인을 바꾸면 다음 빌드에서 따라간다(사진 외 CSS·글꼴·site.js도 영어 사이트 것).
- *   /kr          = 영어 /fitting-room 그대로 + 글자는 kr/fitting-room.ko.txt 표대로 + 신발 줄은 한국 신발
+ *   /kr          = 셀러용 첫 화면(2026-11-26 오너 시안) — 영어 첫 화면(/)의 머리글·바닥글 + landing-kr.js 단락(문구 kr/landing.ko.txt)
+ *                  + 가격 페이지의 '자주 묻는 질문'
+ *   /kr/fitting-room = 영어 /fitting-room 그대로 + 글자는 kr/fitting-room.ko.txt 표대로 + 신발 줄은 한국 신발(11/26까지 /kr)
  *   /kr/<주소>    = 영어 신발 페이지의 머리글·바닥글·칸 구조 + 한국 신발 내용(어드민 '나라별 사이트')
  * 한국 신발 목록은 공개 API /api/v1/public/b2c/site/kr/shoes(사진·카테고리 포함).
  * 영어 페이지나 목록을 못 받거나, 표에 없는 영어 글자가 남으면 빌드를 멈춘다 —
@@ -14,6 +16,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
+const sellerLanding = require("./landing-kr");
 
 const KR_DIR = path.join(__dirname, "kr");
 const SHOP_ID = "fittingroom.matchup.fit";
@@ -235,11 +238,13 @@ function landingPage(en, list, ctx, problems) {
   let html = en.replace(groupRe, "");
   html = html.slice(0, at) + "{{KR_SHOE_ROWS}}\n" + html.slice(at);
   html = koreanize(html, { ...ctx, enUrl: "/fitting-room" });
-  html = html.replace(/(<link rel="canonical" href=")[^"]*"/, `$1${siteUrl}/kr"`)
-    .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${siteUrl}/kr"`)
+  // 영어 피팅룸이 적어 둔 언어 버전 줄(ko = matchup.fit/kr)은 빼고 아래에서 다시 적는다 — 11/26부터 /kr은 셀러용 첫 화면
+  html = html.replace(/<link rel="alternate" hreflang="[^"]*" href="[^"]*">\n?/g, "");
+  html = html.replace(/(<link rel="canonical" href=")[^"]*"/, `$1${siteUrl}/kr/fitting-room"`)
+    .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${siteUrl}/kr/fitting-room"`)
     .replace(/og-home\.png/g, "og-home-ko.png")
     .replace("</head>", `<meta property="og:locale" content="ko_KR">
-<link rel="alternate" hreflang="ko" href="${siteUrl}/kr">
+<link rel="alternate" hreflang="ko" href="${siteUrl}/kr/fitting-room">
 <link rel="alternate" hreflang="en" href="${siteUrl}/fitting-room">
 <link rel="alternate" hreflang="x-default" href="${siteUrl}/fitting-room">
 </head>`);
@@ -442,7 +447,7 @@ async function shoePage(frame, s, list, ctx, english) {
 
   const others = list.filter(x => x.group === s.group && x.code !== s.code);
   const main = `  <div class="shop-wrap shoe-page">
-    <a class="shoe-back" href="/kr"><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true" focusable="false"><path d="M6.5 3 1.5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>${KO.back}</a>
+    <a class="shoe-back" href="/kr/fitting-room"><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true" focusable="false"><path d="M6.5 3 1.5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>${KO.back}</a>
 
     <div class="shoe-photos">
 ${gallery(s, photos, esc)}
@@ -490,7 +495,7 @@ ${row(KO.more(GROUP_KO[s.group]), others, esc, "shoe-more-h")}
       about: [{ "@type": "Thing", name }, { "@type": "Brand", name: s.brand }],
       ...(s.updated_at ? { dateModified: s.updated_at.slice(0, 10) } : {}), author: org, publisher: org },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
-      { "@type": "ListItem", position: 1, name: KO.back, item: `${siteUrl}/kr` },
+      { "@type": "ListItem", position: 1, name: KO.back, item: `${siteUrl}/kr/fitting-room` },
       { "@type": "ListItem", position: 2, name: s.brand }] },
   ].map(o => `<script type="application/ld+json">\n${JSON.stringify(o, null, 2).replace(/</g, "\\u003c")}\n</script>`).join("\n");
 
@@ -565,16 +570,48 @@ async function build({ shoes: enShoes, out, esc, siteUrl, matchupApp, matchupApi
     check(html, `${source}${p.en}`, problems, t.keepEnglish);
     extra.push([p, html]);
   }
+  const home = await homePage(ctx, problems);
   if (problems.length) throw new Error("Korean site was NOT built:\n  " + [...new Set(problems)].join("\n  "));
 
-  fs.writeFileSync(path.join(out, "kr.html"), landing);
+  fs.writeFileSync(path.join(out, "kr.html"), home);
   fs.mkdirSync(path.join(out, "kr"), { recursive: true });
+  fs.writeFileSync(path.join(out, "kr", "fitting-room.html"), landing);
   for (const [s, html] of pages) fs.writeFileSync(path.join(out, "kr", `${s.slug}.html`), html);
   for (const [p, html] of extra) fs.writeFileSync(path.join(out, `${p.kr.slice(1)}.html`), html);
   // 한국 사이트 사진(IMG: 줄이 가리키는 kr/img/*) → /kr/img/*
   const imgDir = path.join(KR_DIR, "img");
   if (fs.existsSync(imgDir)) fs.cpSync(imgDir, path.join(out, "kr", "img"), { recursive: true });
-  return ["/kr", ...extra.map(([p]) => p.kr), ...list.map(s => `/kr/${s.slug}`)];
+  return ["/kr", "/kr/fitting-room", ...extra.map(([p]) => p.kr), ...list.map(s => `/kr/${s.slug}`)];
+}
+
+// ── 첫 화면 /kr — 셀러용 랜딩(2026-11-26 오너 시안) ───────────────────────────────
+// 영어 첫 화면(/)의 머리글·바닥글·글꼴·site.js(메뉴·언어 선택)를 그대로 쓰고, 가운데 단락은 landing-kr.js가 만든다.
+// 영어 첫 화면의 단락은 모두 빼고(같은 내용은 /kr/how-it-works에 있다), 바닥글 앞에 가격 페이지의 '자주 묻는 질문'을 넣는다.
+async function homePage(ctx, problems) {
+  const { source, esc, siteUrl } = ctx;
+  let en = await fetchText(`${source}/`);
+  const pricing = await fetchText(`${source}/pricing`);
+  const faq = (pricing.match(sectionRe("Questions")) || [])[0];
+  if (!faq) throw new Error(`Korean site: section "Questions" not found on ${source}/pricing — layout changed; build-kr.js needs a look`);
+  if (!/<footer\b/.test(en)) throw new Error(`Korean site: no <footer> on ${source}/ — layout changed; build-kr.js needs a look`);
+  en = en.replace(/[ \t]*<section[^>]*data-screen-label="[^"]*"[\s\S]*?<\/section>\n?/g, "");
+  en = en.replace(/([ \t]*<footer\b)/, `{{KR_HOME}}\n${faq.replace("<section ", '<section id="faq" ')}$1`);
+  const table = readTable((x) => problems.push(x), ["fitting-room.ko.txt", "pricing.ko.txt"]);
+  let html = koreanize(en, { ...ctx, table, enUrl: "/" });
+  html = html.replace(/<link rel="alternate" hreflang="[^"]*" href="[^"]*">\n?/g, "").replace(/og-home\.png/g, "og-home-ko.png");
+  html = setHead(html, {
+    title: "매치업 — 셀러를 위한 신발 피팅 솔루션",
+    description: "추정이 아니라 실측입니다. 판매 중인 신발의 사이즈별 착용감을 고객에게 보여 주고, 교환·반품은 줄이세요. 카페24·Shopify에서 바로 시작할 수 있어요.",
+    url: `${siteUrl}/kr`,
+    image: (html.match(/<meta property="og:image" content="([^"]*)"/) || [])[1] || "",
+    imageAlt: "매치업 — 신발 사이즈별 착용감",
+    alternates: [["ko", `${siteUrl}/kr`], ["en", `${siteUrl}/`], ["x-default", `${siteUrl}/`]],
+  }, esc);
+  check(html, `${source}/ (Korean home)`, problems, table.keepEnglish);
+  const page = sellerLanding.build({ esc, source, krDir: KR_DIR });
+  return html.replace("{{KR_HOME}}", `<div data-kr-added>${page.sections}</div><!--/kr-added-->`)
+    .replace("</head>", `${page.css}\n</head>`)
+    .replace("</body>", `${page.js}\n</body>`);
 }
 
 // 피팅룸·신발 페이지 말고 한국어로 만드는 영어 페이지. 주소가 겹치지 않게 신발 주소(slug)로 쓰지 말 것.
@@ -629,20 +666,20 @@ async function main() {
     matchupApi: env("MATCHUP_API", "https://api.matchup.fit"),
   });
   // 없는 /kr/<주소>(한국에서 뺀 신발, 아직 한국에 없는 새 영어 신발 등) — Vercel이 404 상태로 이 페이지를 보여준다.
-  // 손님은 곧바로 한국 피팅룸(/kr)으로, 검색엔진에는 '없는 페이지'(404·noindex)로(2026-11-19, 미국 관리자 질문 3).
+  // 손님은 곧바로 한국 피팅룸(/kr/fitting-room — 11/26까지 /kr)으로, 검색엔진에는 '없는 페이지'(404·noindex)로(2026-11-19, 미국 관리자 질문 3).
   fs.writeFileSync(path.join(out, "404.html"), `<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0; url=/kr">
+<meta http-equiv="refresh" content="0; url=/kr/fitting-room">
 <title>피팅룸 | 매치업</title>
-<script>location.replace("/kr");</script>
+<script>location.replace("/kr/fitting-room");</script>
 <style>body{margin:0;font-family:system-ui,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;color:#334155;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center}a{color:#346B86}</style>
 </head>
 <body>
-<p>찾으시는 신발은 아직 한국 피팅룸에 없어요.<br><a href="/kr">피팅룸으로 가기</a></p>
+<p>찾으시는 신발은 아직 한국 피팅룸에 없어요.<br><a href="/kr/fitting-room">피팅룸으로 가기</a></p>
 </body>
 </html>
 `);
