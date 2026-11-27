@@ -439,7 +439,7 @@ async function shoePage(frame, s, list, ctx, english) {
   const findUrl = `${matchupApp}/welcome?s=${SHOP_ID}&p=${encodeURIComponent(s.code)}&src=seller_qr&lang=ko&country=kr`;
   const qrSvg = await require("qrcode").toString(findUrl, { type: "svg", margin: 2, color: { dark: "#000000", light: "#ffffff" } });
   const buy = buyRows(s, esc, ctx.matchupApi);   // 영어 페이지의 Amazon·Zappos 줄은 쓰지 않는다(2026-11-19)
-  // 제휴 링크가 있는 신발은 제목 앞에 빨간 [광고](2026-11-27 쿠팡 파트너스 최종 승인 반려 — '대가성 문구는 제목 또는 최상단에').
+  // 제휴 링크가 있는 신발은 제목 앞에 [광고](2026-11-27 — 제목과 같은 검은색, 오너 쿠팡 파트너스 최종 승인 반려 — '대가성 문구는 제목 또는 최상단에').
 
   const others = list.filter(x => x.group === s.group && x.code !== s.code);
   const main = `  <div class="shop-wrap shoe-page">
@@ -451,7 +451,7 @@ ${gallery(s, photos, esc)}
 
     <div class="shoe-info">
       <div class="shoe-info-in">
-        <h1 class="shoe-name"><span class="shoe-brand">${esc(s.brand)}</span> ${buy ? `<span class="shoe-ad" style="color:#DC2626; font-weight:800">[광고]</span> ` : ""}${esc(s.name)}</h1>
+        <h1 class="shoe-name"><span class="shoe-brand">${esc(s.brand)}</span> ${buy ? `<span class="shoe-ad">[광고]</span> ` : ""}${esc(s.name)}</h1>
         <div class="shoe-find-widget" data-matchup-fit-product="${esc(s.code)}" data-matchup-fit-country="kr" data-matchup-fit-fallback><a href="${esc(findUrl)}" class="scan-btn shoe-find demo-cta" target="_blank" rel="noopener"><img src="${source}/assets/logo/logo.svg" alt="" width="24" height="22">${KO.find}</a></div>
         <p class="shoe-login">${KO.scannedBefore} <a href="${esc(matchupApp)}/login?from=fitting-room&amp;lang=ko">${KO.login}</a></p>
 ${buy ? `        ${buy}\n` : ""}      </div>
