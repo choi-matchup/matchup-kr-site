@@ -40,6 +40,11 @@ function parse(file) {
     if (!cur) throw new Error(`kr/landing.ko.txt line ${i + 1}: write a [section] line first`);
     if (line.startsWith("* ")) { item = { label: line.slice(2).trim(), detail: [] }; cur.items.push(item); return; }
     if (item && line.startsWith("==")) { item.detail.push({ em: true, text: line.replace(/^==\s*/, "") }); return; }
+    const im = item && line.match(/^그림:\s*(\S+)\s*(?:\|\s*(.*))?$/);
+    if (im) {
+      if (!/^(https:\/\/|\/)/.test(im[1])) throw new Error(`kr/landing.ko.txt line ${i + 1}: 그림 주소는 https:// 또는 / 로 시작`);
+      item.detail.push({ img: { src: im[1], alt: (im[2] || "").trim() } }); return;
+    }
     const g = item && line.match(/^(그래프|막대|범례):\s*(.*)$/);
     if (g) {
       const [, k, v] = g;
@@ -175,10 +180,11 @@ function build({ esc, source, krDir }) {
       `<li><button type="button" class="kx-item" data-i="${i}" aria-expanded="false" aria-controls="kx-${key}-${i}">${marked(it.label)}</button></li>`).join("");
     const details = items.map((it, i) => {
       // '==' 줄이나 그래프가 있으면 글 모드: '- '는 소제목, 그냥 줄은 본문, '=='는 강조, 그래프는 막대그래프 — 적은 순서대로
-      const rich = it.detail.some(d => d.em || d.chart);
+      const rich = it.detail.some(d => d.em || d.chart || d.img);
       let body;
       if (rich) {
-        body = it.detail.map(d => d.chart ? chartSvg(d.chart)
+        body = it.detail.map(d => d.img ? `<figure class="kx-shot"><img src="${esc(d.img.src)}" alt="${esc(d.img.alt)}" loading="lazy"></figure>`
+          : d.chart ? chartSvg(d.chart)
           : d.em ? `<p class="kx-em">${marked(d.text)}</p>`
           : d.bullet ? `<h3>${marked(d.text)}</h3>` : `<p>${marked(d.text)}</p>`).join("");
       } else {
@@ -331,6 +337,8 @@ const CSS = `<style>
   .kx-rich p { margin: 0 0 0.75rem; font-size: 0.975rem; line-height: 1.75; color: #334155; word-break: keep-all; }
   .kx-rich .kx-em { margin: 0.875rem 0 0; padding: 0.75rem 1rem; background: var(--kx-c); font-size: 1rem; font-weight: 800; line-height: 1.55; color: ${C.ink}; }
   .kx-chart { margin: 1rem 0 0.25rem; }
+  .kx-shot { margin: 1.5rem 0 0.5rem; text-align: center; }
+  .kx-shot img { display: inline-block; width: 100%; max-width: 300px; height: auto; border-radius: 12px; box-shadow: 0 12px 32px -14px rgba(15,23,42,.35); }
   .kx-chart figcaption { font-size: 0.875rem; font-weight: 700; color: #334155; margin-bottom: 0.5rem; }
   .kx-chart svg { display: block; width: 100%; height: auto; }
   .kx-legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.8125rem; color: #334155; margin-top: 0.25rem; }
