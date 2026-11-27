@@ -199,7 +199,8 @@ function build({ esc, source, krDir }) {
     <div class="kx-wrap">
       <div class="kx-box${panelFirst ? " kx-panel-first" : ""}" data-kx style="--kx-c:${color}; --kx-w:${wordColor}">
         <div class="kx-listcol"><ul class="kx-list" aria-label="${esc(word)}">${list}</ul></div>
-        <div class="kx-panel"><span class="kx-word" aria-hidden="true">${esc(word)}</span>${details}</div>
+        <div class="kx-panel"><span class="kx-word" aria-hidden="true">${esc(word)}</span>${details}
+          <div class="kx-pinbar"><span class="kx-pinhint">누르면 고정돼요</span><button type="button" class="kx-close">닫기 <span aria-hidden="true">✕</span></button></div></div>
       </div>
     </div>
   </section>`;
@@ -325,6 +326,15 @@ const CSS = `<style>
   /* how는 180° 돌려(아래→위로 읽힘) 글자 바닥이 오른쪽 분홍 칸에 닿게 */
   .kx-panel-first .kx-word { transform: rotate(180deg); margin-left: 0; margin-right: var(--kx-pull, 0); }
   .kx-box.is-open .kx-word { display: none; }
+  /* 고정 줄: 미리 보기 땐 '누르면 고정돼요', 고정되면 '닫기 ✕' */
+  .kx-pinbar { display: none; position: absolute; top: 0.875rem; right: 1rem; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: #64748B; }
+  .kx-panel-first .kx-pinbar { right: auto; left: 1rem; }
+  .kx-box.is-open .kx-pinbar { display: flex; }
+  .kx-close { all: unset; cursor: pointer; padding: 0.375rem 0.75rem; border: 1px solid #CBD5E1; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; color: ${C.ink}; background: #FFFFFF; }
+  .kx-close:hover, .kx-close:focus-visible { background: ${C.ink}; border-color: ${C.ink}; color: #FFFFFF; }
+  .kx-box:not(.is-pinned) .kx-close { display: none; }
+  .kx-box.is-pinned .kx-pinhint { display: none; }
+  .kx-box.is-open .kx-panel { padding-top: 3.25rem; }
   .kx-detail { width: 100%; animation: kx-in 320ms ease both; }
   .kx-detail p { margin: 0 0 1rem; font-size: 1.0625rem; line-height: 1.7; color: #1E293B; }
   .kx-detail ul { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 1.1rem; }
@@ -375,21 +385,37 @@ const CSS = `<style>
 const JS = `<script>
 (function () {
   document.querySelectorAll("[data-kx]").forEach(function (box) {
-    var items = box.querySelectorAll(".kx-item"), details = box.querySelectorAll(".kx-detail");
-    function show(i) {
+    // 마우스를 올리면 미리 보기(상자에서 나가면 닫힘), 누르면 고정(마우스가 나가도 그대로 — 닫기·같은 줄 다시 누르기·Esc로 닫음).
+    // 휴대폰은 마우스 올리기가 없으니 누르면 바로 고정.
+    var items = box.querySelectorAll(".kx-item"), details = box.querySelectorAll(".kx-detail"), pinned = null, cur = null;
+    var hover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    function show(i, pin) {
+      var was = box.classList.contains("is-open");
+      cur = i; pinned = i !== null && pin ? i : null;
       box.classList.toggle("is-open", i !== null);
+      box.classList.toggle("is-pinned", pinned !== null);
       items.forEach(function (b) { b.setAttribute("aria-expanded", String(b.getAttribute("data-i") === String(i))); });
       details.forEach(function (d) { d.hidden = d.getAttribute("data-i") !== String(i); });
+      // 닫혀서 글이 줄면 상자 머리가 화면 위로 사라질 수 있다 — 상자 처음으로 돌려놓기
+      if (was && i === null && box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: "start" });
+      // 휴대폰: 설명이 목록 아래에 열리니 화면 밖이면 보이게
+      if (!hover && i !== null) {
+        var d = box.querySelector('.kx-detail[data-i="' + i + '"]'), r = d && d.getBoundingClientRect();
+        if (r && r.top > window.innerHeight - 80) d.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
-    var hover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     items.forEach(function (b) {
       var i = b.getAttribute("data-i");
-      if (hover) b.addEventListener("mouseenter", function () { show(i); });
-      b.addEventListener("click", function () { show(b.getAttribute("aria-expanded") === "true" && !hover ? null : i); });
+      if (hover) b.addEventListener("mouseenter", function () { if (pinned === null) show(i, false); });
+      b.addEventListener("click", function () { show(pinned === i ? null : i, pinned !== i); });
       // 키보드로 왔을 때만 연다(누르기는 focus와 click이 같이 와서 열자마자 닫힌다)
-      b.addEventListener("focus", function () { try { if (b.matches(":focus-visible")) show(i); } catch (e) {} });
+      b.addEventListener("focus", function () { try { if (b.matches(":focus-visible") && pinned === null) show(i, false); } catch (e) {} });
     });
-    if (hover) box.addEventListener("mouseleave", function () { show(null); });
+    box.querySelector(".kx-close").addEventListener("click", function () {
+      var back = box.querySelector('.kx-item[data-i="' + cur + '"]'); show(null, false); if (back) back.focus({ preventScroll: true });
+    });
+    box.addEventListener("keydown", function (e) { if (e.key === "Escape" && cur !== null) show(null, false); });
+    if (hover) box.addEventListener("mouseleave", function () { if (pinned === null) show(null, false); });
   });
   // 세로 큰 글자를 색 칸 벽에 딱 붙인다: 줄 상자와 글자 바닥선 사이 틈을 재서 그만큼 당김(em 단위라 크기가 바뀌어도 맞음)
   function pull() {
