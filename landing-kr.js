@@ -216,7 +216,8 @@ const CSS = `<style>
 
   /* 로고 줄 — 가운데 고정, 마우스를 올리면 커짐 */
   .kx-logos { border-bottom: 1px solid rgba(255,255,255,.12); padding: clamp(1.75rem,4vw,2.75rem) clamp(1.25rem,4vw,2.5rem); }
-  .kx-logo-row { max-width: 1120px; margin: 0 auto; overflow: hidden; padding: 0.75rem 0;
+  /* 흐르는 구역은 본문 폭(1120px)의 70%(11/27 오너) — 휴대폰은 화면 폭 그대로 */
+  .kx-logo-row { max-width: 784px; margin: 0 auto; overflow: hidden; padding: 0.75rem 0;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
   .kx-logo-track { display: flex; width: max-content; animation: kx-marquee 40s linear infinite; }
   .kx-logo-row:hover .kx-logo-track, .kx-logo-row:focus-within .kx-logo-track { animation-play-state: paused; }
