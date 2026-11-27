@@ -45,6 +45,15 @@ function parse(file) {
       if (!/^(https:\/\/|\/)/.test(im[1])) throw new Error(`kr/landing.ko.txt line ${i + 1}: 그림 주소는 https:// 또는 / 로 시작`);
       item.detail.push({ img: { src: im[1], alt: (im[2] || "").trim() } }); return;
     }
+    if (item && line.startsWith("-- ")) { item.detail.push({ sub: true, text: line.slice(3).trim() }); return; }
+    const tb = item && line.match(/^(표|칸):\s*(.*)$/);
+    if (tb) {
+      const cells = tb[2].split("|").map(x => x.trim());
+      if (tb[1] === "표") { item.detail.push({ table: { head: cells, rows: [] } }); return; }
+      const t = [...item.detail].reverse().find(d => d.table);
+      if (!t) throw new Error(`kr/landing.ko.txt line ${i + 1}: "칸:" needs a "표:" line above it`);
+      t.table.rows.push(cells); return;
+    }
     const g = item && line.match(/^(그래프|막대|범례):\s*(.*)$/);
     if (g) {
       const [, k, v] = g;
@@ -180,11 +189,14 @@ function build({ esc, source, krDir }) {
       `<li><button type="button" class="kx-item" data-i="${i}" aria-expanded="false" aria-controls="kx-${key}-${i}">${marked(it.label)}</button></li>`).join("");
     const details = items.map((it, i) => {
       // '==' 줄이나 그래프가 있으면 글 모드: '- '는 소제목, 그냥 줄은 본문, '=='는 강조, 그래프는 막대그래프 — 적은 순서대로
-      const rich = it.detail.some(d => d.em || d.chart || d.img);
+      const rich = it.detail.some(d => d.em || d.chart || d.img || d.table || d.sub);
       let body;
       if (rich) {
         body = it.detail.map(d => d.img ? `<figure class="kx-shot"><img src="${esc(d.img.src)}" alt="${esc(d.img.alt)}" loading="lazy"></figure>`
           : d.chart ? chartSvg(d.chart)
+          : d.table ? `<div class="kx-table"><table><thead><tr>${d.table.head.map((c, j) => j ? `<th scope="col">${marked(c)}</th>` : `<td></td>`).join("")}</tr></thead><tbody>${
+              d.table.rows.map(r => `<tr>${r.map((c, j) => j ? `<td>${marked(c)}</td>` : `<th scope="row">${marked(c)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`
+          : d.sub ? `<h4>${marked(d.text)}</h4>`
           : d.em ? `<p class="kx-em">${marked(d.text)}</p>`
           : d.bullet ? `<h3>${marked(d.text)}</h3>` : `<p>${marked(d.text)}</p>`).join("");
       } else {
@@ -347,6 +359,15 @@ const CSS = `<style>
   .kx-rich p { margin: 0 0 0.75rem; font-size: 0.975rem; line-height: 1.75; color: #334155; word-break: keep-all; }
   .kx-rich .kx-em { margin: 0.875rem 0 0; padding: 0.75rem 1rem; background: var(--kx-c); font-size: 1rem; font-weight: 800; line-height: 1.55; color: ${C.ink}; }
   .kx-chart { margin: 1rem 0 0.25rem; }
+  .kx-rich h4 { margin: 1.5rem 0 0.375rem; font-size: 0.975rem; font-weight: 800; line-height: 1.5; color: ${C.ink}; word-break: keep-all; }
+  .kx-table { margin: 1rem 0 0.5rem; overflow-x: auto; }
+  .kx-table table { width: 100%; border-collapse: collapse; font-size: 0.875rem; line-height: 1.55; word-break: keep-all; }
+  .kx-table th, .kx-table td { padding: 0.625rem 0.625rem; text-align: left; vertical-align: top; border-bottom: 1px solid #E2E8F0; color: #334155; }
+  .kx-table thead th { font-weight: 800; color: ${C.ink}; border-bottom: 2px solid ${C.ink}; }
+  .kx-table thead td { border-bottom: 2px solid ${C.ink}; }
+  .kx-table tbody th { font-weight: 700; color: ${C.ink}; white-space: nowrap; }
+  .kx-table th:last-child, .kx-table td:last-child { background: var(--kx-c); color: ${C.ink}; font-weight: 600; }
+  .kx-table thead th:last-child { font-weight: 800; }
   .kx-shot { margin: 1.5rem 0 0.5rem; text-align: center; }
   .kx-shot img { display: inline-block; width: 100%; max-width: 300px; height: auto; border-radius: 12px; box-shadow: 0 12px 32px -14px rgba(15,23,42,.35); }
   .kx-chart figcaption { font-size: 0.875rem; font-weight: 700; color: #334155; margin-bottom: 0.5rem; }
