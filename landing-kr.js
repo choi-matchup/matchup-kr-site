@@ -299,7 +299,7 @@ const JS = `<script>
     });
     if (hover) box.addEventListener("mouseleave", function () { show(null); });
   });
-  // 세로 큰 글자를 색 칸 벽에 딱 붙인다: 줄 상자와 실제 글자 바닥(내림 획 포함) 사이 틈을 재서 그만큼 당김(em 단위라 크기가 바뀌어도 맞음)
+  // 세로 큰 글자를 색 칸 벽에 딱 붙인다: 줄 상자와 글자 바닥선 사이 틈을 재서 그만큼 당김(em 단위라 크기가 바뀌어도 맞음)
   function pull() {
     document.querySelectorAll(".kx-word").forEach(function (w) {
       try {
@@ -308,7 +308,8 @@ const JS = `<script>
         var m = c.measureText(w.textContent), lh = parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) * 100;
         if (!m.fontBoundingBoxDescent || !lh) return;
         var boxDesc = m.fontBoundingBoxDescent - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent - lh) / 2;
-        w.style.setProperty("--kx-pull", (-(boxDesc - m.actualBoundingBoxDescent) / 100) + "em");
+        // 글자 바닥선을 벽에 맞춘다 — why의 y 꼬리처럼 내려가는 획은 같은 색 벽 속으로 묻힌다(11/27 오너 시안)
+        w.style.setProperty("--kx-pull", (-boxDesc / 100) + "em");
       } catch (e) {}
     });
   }
