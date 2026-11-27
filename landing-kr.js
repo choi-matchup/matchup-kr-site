@@ -232,14 +232,18 @@ const CSS = `<style>
   .kx-panel-first .kx-panel { order: -1; }
   .kx-list { list-style: none; margin: 0; padding: clamp(2rem,5vw,4rem) clamp(1.5rem,4vw,3.5rem); background: var(--kx-c);
     display: flex; flex-direction: column; justify-content: center; gap: clamp(1rem,2.4vw,1.75rem); }
-  .kx-item { all: unset; box-sizing: border-box; cursor: pointer; font-size: clamp(1.25rem,2.4vw,1.75rem); font-weight: 800; color: ${C.ink};
+  .kx-item { all: unset; box-sizing: border-box; cursor: pointer; font-size: clamp(1.375rem,2.7vw,2.125rem); font-weight: 800; color: ${C.ink};
     line-height: 1.25; transition: color 200ms ease; word-break: keep-all; }
   .kx-item:focus-visible { outline: 2px solid ${C.ink}; outline-offset: 4px; border-radius: 4px; }
-  .kx-key { font-size: 1.6em; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; letter-spacing: -0.02em; }
+  .kx-key { font-size: 1.5em; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; letter-spacing: -0.02em; }
   .kx-box.is-open .kx-item { color: rgba(15,23,42,.28); }
   .kx-box.is-open .kx-item[aria-expanded="true"] { color: ${C.ink}; }
   .kx-panel { position: relative; display: flex; align-items: center; justify-content: center; padding: clamp(2rem,5vw,3.5rem) clamp(1.5rem,4vw,3rem); }
-  .kx-word { font-size: clamp(2.5rem,6vw,4.75rem); font-weight: 800; color: var(--kx-w); letter-spacing: -0.02em; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+  /* 큰 글자는 세로로 눕혀(시계 방향 90°) 색 칸 쪽 가장자리에 붙인다(11/27 오너 시안) */
+  .kx-box:not(.is-open) .kx-panel { justify-content: flex-start; padding-left: 0; padding-right: 0; }
+  .kx-panel-first:not(.is-open) .kx-panel { justify-content: flex-end; }
+  .kx-word { writing-mode: vertical-rl; font-size: clamp(5rem,11vw,9.5rem); line-height: 0.82; font-weight: 800; color: var(--kx-w);
+    letter-spacing: -0.02em; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
   .kx-box.is-open .kx-word { display: none; }
   .kx-detail { width: 100%; animation: kx-in 320ms ease both; }
   .kx-detail p { margin: 0 0 1rem; font-size: 1.0625rem; line-height: 1.7; color: #1E293B; }
@@ -268,6 +272,8 @@ const CSS = `<style>
     .kx-box, .kx-box.is-open, .kx-box.kx-panel-first, .kx-box.kx-panel-first.is-open { grid-template-columns: 1fr; min-height: 0; }
     .kx-panel-first .kx-panel { order: 0; }
     .kx-panel { min-height: 9rem; }
+    .kx-box:not(.is-open) .kx-panel, .kx-panel-first:not(.is-open) .kx-panel { justify-content: center; }
+    .kx-word { writing-mode: horizontal-tb; font-size: clamp(3rem,14vw,4.5rem); line-height: 1; }
   }
 </style>`;
 
