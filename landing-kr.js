@@ -39,6 +39,22 @@ function parse(file) {
     if (sec) { cur = out[sec[1]] = { vals: {}, buttons: [], logos: [], items: [] }; item = null; return; }
     if (!cur) throw new Error(`kr/landing.ko.txt line ${i + 1}: write a [section] line first`);
     if (line.startsWith("* ")) { item = { label: line.slice(2).trim(), detail: [] }; cur.items.push(item); return; }
+    if (item && line.startsWith("==")) { item.detail.push({ em: true, text: line.replace(/^==\s*/, "") }); return; }
+    const g = item && line.match(/^(그래프|막대|범례):\s*(.*)$/);
+    if (g) {
+      const [, k, v] = g;
+      if (k === "그래프") { item.detail.push({ chart: { title: v.trim(), bars: [], legend: [] } }); return; }
+      const ch = [...item.detail].reverse().find(d => d.chart);
+      if (!ch) throw new Error(`kr/landing.ko.txt line ${i + 1}: "${k}:" needs a "그래프:" line above it`);
+      if (k === "범례") ch.chart.legend = v.split(",").map(x => x.trim()).filter(Boolean);
+      else {
+        const [name, nums = ""] = v.split("=").map(x => x.trim());
+        const vals = nums.split(",").map(x => Number(x.trim()));
+        if (!name || !vals.length || vals.some(n => !isFinite(n))) throw new Error(`kr/landing.ko.txt line ${i + 1}: 막대: 이름 = 숫자, 숫자`);
+        ch.chart.bars.push({ name, vals });
+      }
+      return;
+    }
     if (line.startsWith("- ")) {
       if (!item) throw new Error(`kr/landing.ko.txt line ${i + 1}: a "- " line needs a "* " line above it`);
       item.detail.push({ bullet: true, text: line.slice(2).trim() }); return;
@@ -65,6 +81,32 @@ function parse(file) {
     if (!out[need]) throw new Error(`kr/landing.ko.txt: [${need}] section is missing`);
   }
   return out;
+}
+
+// 묶은 막대그래프(SVG). 값 위에 숫자를 적어 표 없이도 읽히게.
+const CHART_COLORS = ["#2F7FE0", "#E8692A", "#64748B"];
+function chartSvg(ch, esc = (x) => String(x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))) {
+  const W = 560, H = 260, L = 34, R = 8, T = 18, B = 34;
+  const max = Math.max(...ch.bars.flatMap(b => b.vals));
+  const step = max > 10 ? 5 : max > 4 ? 2 : 1, top = Math.ceil(max / step) * step || 1;
+  const y = (v) => T + (H - T - B) * (1 - v / top);
+  const n = ch.bars[0] ? ch.bars[0].vals.length : 0, gw = (W - L - R) / ch.bars.length, bw = Math.min(26, gw / (n + 2));
+  let g = "";
+  for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#E2E8F0"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#64748B">${v}</text>`;
+  ch.bars.forEach((b, bi) => {
+    const cx = L + gw * bi + gw / 2, x0 = cx - (bw * n + 4 * (n - 1)) / 2;
+    b.vals.forEach((v, vi) => {
+      const x = x0 + vi * (bw + 4);
+      g += `<rect x="${x}" y="${y(v)}" width="${bw}" height="${y(0) - y(v)}" rx="3" fill="${CHART_COLORS[vi % 3]}"/>`
+        + `<text x="${x + bw / 2}" y="${y(v) - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">${v}</text>`;
+    });
+    g += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="12" fill="#334155">${esc(b.name)}</text>`;
+  });
+  const legend = (ch.legend || []).map((l, i) => `<span><i style="background:${CHART_COLORS[i % 3]}"></i>${esc(l)}</span>`).join("");
+  const alt = ch.bars.map(b => `${b.name} ${b.vals.map((v, i) => `${(ch.legend || [])[i] || ""} ${v}`).join(", ")}`).join("; ");
+  return `<figure class="kx-chart"><figcaption>${esc(ch.title)}</figcaption>`
+    + `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ch.title + ": " + alt)}">${g}</svg>`
+    + (legend ? `<div class="kx-legend">${legend}</div>` : "") + `</figure>`;
 }
 
 function build({ esc, source, krDir }) {
@@ -132,15 +174,25 @@ function build({ esc, source, krDir }) {
     const list = items.map((it, i) =>
       `<li><button type="button" class="kx-item" data-i="${i}" aria-expanded="false" aria-controls="kx-${key}-${i}">${marked(it.label)}</button></li>`).join("");
     const details = items.map((it, i) => {
-      const bul = it.detail.filter(d => d.bullet).map(d => `<li>${marked(d.text)}</li>`).join("");
-      const par = it.detail.filter(d => !d.bullet).map(d => `<p>${marked(d.text)}</p>`).join("");
-      return `<div class="kx-detail" id="kx-${key}-${i}" data-i="${i}" hidden>${par}${bul ? `<ul>${bul}</ul>` : ""}</div>`;
+      // '==' 줄이나 그래프가 있으면 글 모드: '- '는 소제목, 그냥 줄은 본문, '=='는 강조, 그래프는 막대그래프 — 적은 순서대로
+      const rich = it.detail.some(d => d.em || d.chart);
+      let body;
+      if (rich) {
+        body = it.detail.map(d => d.chart ? chartSvg(d.chart)
+          : d.em ? `<p class="kx-em">${marked(d.text)}</p>`
+          : d.bullet ? `<h3>${marked(d.text)}</h3>` : `<p>${marked(d.text)}</p>`).join("");
+      } else {
+        const bul = it.detail.filter(d => d.bullet).map(d => `<li>${marked(d.text)}</li>`).join("");
+        const par = it.detail.filter(d => !d.bullet).map(d => `<p>${marked(d.text)}</p>`).join("");
+        body = par + (bul ? `<ul>${bul}</ul>` : "");
+      }
+      return `<div class="kx-detail${rich ? " kx-rich" : ""}" id="kx-${key}-${i}" data-i="${i}" hidden>${body}</div>`;
     }).join("");
     return `
   <section class="kx-sec" id="${key}" data-kx-section="${key}">
     <div class="kx-wrap">
       <div class="kx-box${panelFirst ? " kx-panel-first" : ""}" data-kx style="--kx-c:${color}; --kx-w:${wordColor}">
-        <ul class="kx-list" aria-label="${esc(word)}">${list}</ul>
+        <div class="kx-listcol"><ul class="kx-list" aria-label="${esc(word)}">${list}</ul></div>
         <div class="kx-panel"><span class="kx-word" aria-hidden="true">${esc(word)}</span>${details}</div>
       </div>
     </div>
@@ -248,7 +300,9 @@ const CSS = `<style>
   .kx-box.is-open { grid-template-columns: 43fr 57fr; }
   .kx-box.kx-panel-first.is-open { grid-template-columns: 57fr 43fr; }
   .kx-panel-first .kx-panel { order: -1; }
-  .kx-list { list-style: none; margin: 0; padding: clamp(2rem,5vw,4rem) clamp(1.5rem,4vw,3.5rem); background: var(--kx-c);
+  /* 목록 칸: 설명이 길어 상자가 아래로 늘어나도 목록 줄은 제자리(마우스 아래 줄이 움직이면 다른 줄이 열린다) */
+  .kx-listcol { background: var(--kx-c); }
+  .kx-list { list-style: none; margin: 0; padding: clamp(2rem,5vw,4rem) clamp(1.5rem,4vw,3.5rem); min-height: clamp(22rem,42vw,30rem); box-sizing: border-box;
     display: flex; flex-direction: column; justify-content: center; gap: clamp(1rem,2.4vw,1.75rem); }
   .kx-item { all: unset; box-sizing: border-box; cursor: pointer; font-size: clamp(1.375rem,2.7vw,2.125rem); font-weight: 800; color: ${C.ink};
     line-height: 1.25; transition: color 200ms ease; word-break: keep-all; }
@@ -270,6 +324,17 @@ const CSS = `<style>
   .kx-detail ul { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 1.1rem; }
   .kx-detail li { font-size: clamp(1rem,1.6vw,1.1875rem); font-weight: 700; line-height: 1.55; color: ${C.ink}; }
   .kx-detail .kx-key { font-size: 1em; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  /* 글 모드(소제목·본문·강조·그래프) */
+  .kx-rich { align-self: flex-start; }
+  .kx-rich h3 { margin: 2.25rem 0 0.625rem; font-size: clamp(1.0625rem,1.5vw,1.25rem); font-weight: 800; line-height: 1.45; color: ${C.ink}; letter-spacing: -0.01em; word-break: keep-all; }
+  .kx-rich h3:first-child { margin-top: 0; }
+  .kx-rich p { margin: 0 0 0.75rem; font-size: 0.975rem; line-height: 1.75; color: #334155; word-break: keep-all; }
+  .kx-rich .kx-em { margin: 0.875rem 0 0; padding: 0.75rem 1rem; background: var(--kx-c); font-size: 1rem; font-weight: 800; line-height: 1.55; color: ${C.ink}; }
+  .kx-chart { margin: 1rem 0 0.25rem; }
+  .kx-chart figcaption { font-size: 0.875rem; font-weight: 700; color: #334155; margin-bottom: 0.5rem; }
+  .kx-chart svg { display: block; width: 100%; height: auto; }
+  .kx-legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.8125rem; color: #334155; margin-top: 0.25rem; }
+  .kx-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 0.375rem; vertical-align: -1px; }
   @keyframes kx-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
   /* 3. 피팅룸 */
@@ -292,6 +357,7 @@ const CSS = `<style>
     .kx-box, .kx-box.is-open, .kx-box.kx-panel-first, .kx-box.kx-panel-first.is-open { grid-template-columns: 1fr; min-height: 0; }
     .kx-panel-first .kx-panel { order: 0; }
     .kx-panel { min-height: 9rem; }
+    .kx-list { min-height: 0; }
     .kx-box:not(.is-open) .kx-panel, .kx-panel-first:not(.is-open) .kx-panel { justify-content: center; }
     .kx-word, .kx-panel-first .kx-word { writing-mode: horizontal-tb; font-size: clamp(3rem,14vw,4.5rem); line-height: 1; margin: 0; transform: none; }
   }
