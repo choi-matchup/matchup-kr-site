@@ -243,7 +243,9 @@ const CSS = `<style>
   .kx-box:not(.is-open) .kx-panel { justify-content: flex-start; padding-left: 0; padding-right: 0; }
   .kx-panel-first:not(.is-open) .kx-panel { justify-content: flex-end; }
   .kx-word { writing-mode: vertical-rl; font-size: clamp(5rem,11vw,9.5rem); line-height: 0.82; font-weight: 800; color: var(--kx-w);
-    letter-spacing: -0.02em; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+    letter-spacing: -0.02em; white-space: nowrap; overflow-wrap: normal; word-break: normal; margin-left: var(--kx-pull, 0); }
+  /* how는 180° 돌려(아래→위로 읽힘) 글자 바닥이 오른쪽 분홍 칸에 닿게 */
+  .kx-panel-first .kx-word { transform: rotate(180deg); margin-left: 0; margin-right: var(--kx-pull, 0); }
   .kx-box.is-open .kx-word { display: none; }
   .kx-detail { width: 100%; animation: kx-in 320ms ease both; }
   .kx-detail p { margin: 0 0 1rem; font-size: 1.0625rem; line-height: 1.7; color: #1E293B; }
@@ -273,7 +275,7 @@ const CSS = `<style>
     .kx-panel-first .kx-panel { order: 0; }
     .kx-panel { min-height: 9rem; }
     .kx-box:not(.is-open) .kx-panel, .kx-panel-first:not(.is-open) .kx-panel { justify-content: center; }
-    .kx-word { writing-mode: horizontal-tb; font-size: clamp(3rem,14vw,4.5rem); line-height: 1; }
+    .kx-word, .kx-panel-first .kx-word { writing-mode: horizontal-tb; font-size: clamp(3rem,14vw,4.5rem); line-height: 1; margin: 0; transform: none; }
   }
 </style>`;
 
@@ -297,6 +299,20 @@ const JS = `<script>
     });
     if (hover) box.addEventListener("mouseleave", function () { show(null); });
   });
+  // 세로 큰 글자를 색 칸 벽에 딱 붙인다: 줄 상자와 실제 글자 바닥(내림 획 포함) 사이 틈을 재서 그만큼 당김(em 단위라 크기가 바뀌어도 맞음)
+  function pull() {
+    document.querySelectorAll(".kx-word").forEach(function (w) {
+      try {
+        var cs = getComputedStyle(w), c = document.createElement("canvas").getContext("2d");
+        c.font = cs.fontWeight + " 100px " + cs.fontFamily;
+        var m = c.measureText(w.textContent), lh = parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) * 100;
+        if (!m.fontBoundingBoxDescent || !lh) return;
+        var boxDesc = m.fontBoundingBoxDescent - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent - lh) / 2;
+        w.style.setProperty("--kx-pull", (-(boxDesc - m.actualBoundingBoxDescent) / 100) + "em");
+      } catch (e) {}
+    });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(pull); else pull();
   var fit = document.querySelector("[data-kx-fit]");
   if (fit) {
     var imgs = fit.querySelectorAll(".kx-fit-feet img"), labels = fit.querySelectorAll(".kx-fit-size span"),
