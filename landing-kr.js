@@ -104,11 +104,12 @@ function build({ esc, source, krDir }) {
   const logoSet = (copy) => t.hero.logos.map(({ name, href }) => {
     const cls = `kx-logo${name === "shopify" ? " kx-logo-shopify" : ""}`;
     const inner = LOGOS[name](source);
-    if (!href) return `<span class="${cls}">${inner}</span>`;
+    if (!href) return `<span class="${cls}"${copy ? ' aria-hidden="true"' : ""}>${inner}</span>`;
     const ext = /^https:/.test(href);
-    return `<a href="${esc(href)}" class="${cls}"${ext ? ' target="_blank" rel="noopener"' : ""}${copy ? ' tabindex="-1"' : ""}>${inner}</a>`;
+    return `<a href="${esc(href)}" class="${cls}"${ext ? ' target="_blank" rel="noopener"' : ""}${copy ? ' tabindex="-1" aria-hidden="true"' : ""}>${inner}</a>`;
   }).join("");
-  const logos = `<div class="kx-logo-track"><div class="kx-logo-set">${logoSet(false)}</div><div class="kx-logo-set" aria-hidden="true">${logoSet(true)}</div></div>`;
+  // 한 묶음 = 로고 두 벌(간격을 좁혀도 묶음이 로고 줄 폭보다 길어야 이음매가 안 보인다)
+  const logos = `<div class="kx-logo-track"><div class="kx-logo-set">${logoSet(false)}${logoSet(true)}</div><div class="kx-logo-set" aria-hidden="true">${logoSet(true)}${logoSet(true)}</div></div>`;
   const hero = `
   <section class="kx-hero" data-kx-section="hero">
     <div class="kx-wrap kx-hero-grid">
@@ -217,10 +218,10 @@ const CSS = `<style>
   .kx-logos { border-bottom: 1px solid rgba(255,255,255,.12); padding: clamp(1.75rem,4vw,2.75rem) clamp(1.25rem,4vw,2.5rem); }
   .kx-logo-row { max-width: 1120px; margin: 0 auto; overflow: hidden; padding: 0.75rem 0;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-  .kx-logo-track { display: flex; width: max-content; animation: kx-marquee 26s linear infinite; }
+  .kx-logo-track { display: flex; width: max-content; animation: kx-marquee 40s linear infinite; }
   .kx-logo-row:hover .kx-logo-track, .kx-logo-row:focus-within .kx-logo-track { animation-play-state: paused; }
-  .kx-logo-set { display: flex; align-items: center; justify-content: space-around; min-width: 1120px; gap: clamp(1.5rem,5vw,4.5rem);
-    padding: 0 clamp(0.75rem,2.5vw,2.25rem); box-sizing: border-box; }
+  /* 로고 사이 약 102px(11/27 오너: 146px에서 30% 좁힘). 묶음 끝에도 같은 간격을 둬서 이음매가 같은 간격 */
+  .kx-logo-set { display: flex; align-items: center; gap: 6.375rem; padding-right: 6.375rem; }
   @keyframes kx-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
   .kx-logo { display: inline-flex; align-items: center; gap: 0.375rem; height: 52px; color: #FFFFFF; text-decoration: none; opacity: 0.85;
     transition: transform 200ms cubic-bezier(.2,.7,.2,1), opacity 200ms ease; }
@@ -231,7 +232,8 @@ const CSS = `<style>
   @media (prefers-reduced-motion: reduce) {
     .kx-logo { transition: none; }
     .kx-logo-track { animation: none; width: auto; justify-content: center; }
-    .kx-logo-set { min-width: 0; flex-wrap: wrap; justify-content: center; }
+    .kx-logo-set { flex-wrap: wrap; justify-content: center; gap: 3rem; padding-right: 0; }
+    .kx-logo-set > [aria-hidden] { display: none; }
     .kx-logo-set + .kx-logo-set { display: none; }
     .kx-logo-row { -webkit-mask-image: none; mask-image: none; }
   }
