@@ -223,7 +223,8 @@ const CSS = `<style>
 
   /* 2·4·5. 펼치는 상자 */
   .kx-sec { padding: clamp(2.5rem,6vw,4.5rem) 0 0; }
-  .kx-box { display: grid; grid-template-columns: 73fr 27fr; min-height: clamp(22rem,42vw,30rem); border-radius: 22px; overflow: hidden;
+  .kx-sec + .kx-sec { padding-top: 5px; }   /* 카드끼리 5px, 모서리 각지게(11/27 오너) */
+  .kx-box { display: grid; grid-template-columns: 73fr 27fr; min-height: clamp(22rem,42vw,30rem); border-radius: 0; overflow: hidden;
     border: 0; background: #FFFFFF; transition: grid-template-columns 420ms cubic-bezier(.2,.7,.2,1); }
   .kx-box.kx-panel-first { grid-template-columns: 27fr 73fr; }
   .kx-box.is-open { grid-template-columns: 43fr 57fr; }
@@ -248,7 +249,7 @@ const CSS = `<style>
   @keyframes kx-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
   /* 3. 피팅룸 */
-  .kx-try { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2rem; background: ${C.green}; border-radius: 22px;
+  .kx-try { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2rem; background: ${C.green}; border-radius: 0;
     padding: clamp(2.5rem,6vw,4.5rem) clamp(1.5rem,5vw,4.5rem); }
   /* '신어보기' 크기 = what·how·why 큰 글자와 같게(11/26 오너) */
   .kx-try-word { margin: 0; font-size: clamp(2.5rem,6vw,4.75rem); font-weight: 800; color: rgba(15,23,42,.42); letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
