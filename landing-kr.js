@@ -40,6 +40,12 @@ function parse(file) {
     if (!cur) throw new Error(`kr/landing.ko.txt line ${i + 1}: write a [section] line first`);
     if (line.startsWith("* ")) { item = { label: line.slice(2).trim(), detail: [] }; cur.items.push(item); return; }
     if (item && line.startsWith("==")) { item.detail.push({ em: true, text: line.replace(/^==\s*/, "") }); return; }
+    if (item && line.startsWith("· ")) { item.detail.push({ li: true, text: line.slice(2).trim() }); return; }
+    const ph = item && line.match(/^사진:\s*(\S+)\s*(?:\|\s*(.*))?$/);
+    if (ph) {
+      if (!/^(https:\/\/|\/)/.test(ph[1])) throw new Error(`kr/landing.ko.txt line ${i + 1}: 사진 주소는 https:// 또는 / 로 시작`);
+      item.detail.push({ photo: { src: ph[1], alt: (ph[2] || "").trim() } }); return;
+    }
     const im = item && line.match(/^그림:\s*(\S+)\s*(?:\|\s*(.*))?$/);
     if (im) {
       if (!/^(https:\/\/|\/)/.test(im[1])) throw new Error(`kr/landing.ko.txt line ${i + 1}: 그림 주소는 https:// 또는 / 로 시작`);
@@ -126,7 +132,7 @@ function chartSvg(ch, esc = (x) => String(x).replace(/[&<>"]/g, c => ({ "&": "&a
 function build({ esc, source, krDir }) {
   const t = parse(path.join(krDir, "landing.ko.txt"));
   const lines = (s) => esc(s || "").split("|").join("<br>");
-  const marked = (s) => esc(s).replace(/\*([^*]+)\*/g, '<span class="kx-key">$1</span>');
+  const marked = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, '<span class="kx-key">$1</span>');
   const btn = (b, cls) => {
     const ext = /^https?:/.test(b.href);
     return `<a class="${cls}" href="${esc(b.href)}"${ext ? ' rel="noopener"' : ""}>${esc(b.label)}</a>`;
@@ -189,10 +195,12 @@ function build({ esc, source, krDir }) {
       `<li><button type="button" class="kx-item" data-i="${i}" aria-expanded="false" aria-controls="kx-${key}-${i}">${marked(it.label)}</button></li>`).join("");
     const details = items.map((it, i) => {
       // '==' 줄이나 그래프가 있으면 글 모드: '- '는 소제목, 그냥 줄은 본문, '=='는 강조, 그래프는 막대그래프 — 적은 순서대로
-      const rich = it.detail.some(d => d.em || d.chart || d.img || d.table || d.sub);
+      const rich = it.detail.some(d => d.em || d.chart || d.img || d.table || d.sub || d.photo || d.li);
       let body;
       if (rich) {
-        body = it.detail.map(d => d.img ? `<figure class="kx-shot"><img src="${esc(d.img.src)}" alt="${esc(d.img.alt)}" loading="lazy"></figure>`
+        body = it.detail.map((d, j, all) => d.li ? `${all[j - 1] && all[j - 1].li ? "" : "<ul>"}<li>${marked(d.text)}</li>${all[j + 1] && all[j + 1].li ? "" : "</ul>"}`
+          : d.photo ? `<figure class="kx-photo"><img src="${esc(d.photo.src)}" alt="${esc(d.photo.alt)}" loading="lazy"></figure>`
+          : d.img ? `<figure class="kx-shot"><img src="${esc(d.img.src)}" alt="${esc(d.img.alt)}" loading="lazy"></figure>`
           : d.chart ? chartSvg(d.chart)
           : d.table ? `<div class="kx-table"><table><thead><tr>${d.table.head.map((c, j) => j ? `<th scope="col">${marked(c)}</th>` : `<td></td>`).join("")}</tr></thead><tbody>${
               d.table.rows.map(r => `<tr>${r.map((c, j) => j ? `<td>${marked(c)}</td>` : `<th scope="row">${marked(c)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`
@@ -359,6 +367,11 @@ const CSS = `<style>
   .kx-rich p { margin: 0 0 0.75rem; font-size: 0.975rem; line-height: 1.75; color: #334155; word-break: keep-all; }
   .kx-rich .kx-em { margin: 0.875rem 0 0; padding: 0.75rem 1rem; background: var(--kx-c); font-size: 1rem; font-weight: 800; line-height: 1.55; color: ${C.ink}; }
   .kx-chart { margin: 1rem 0 0.25rem; }
+  .kx-rich strong { font-weight: 800; color: ${C.ink}; }
+  .kx-rich ul { margin: 0.25rem 0 0.875rem; padding-left: 1.25rem; display: block; }
+  .kx-rich li { margin: 0 0 0.375rem; font-size: 0.975rem; font-weight: 400; line-height: 1.7; color: #334155; word-break: keep-all; }
+  .kx-photo { margin: 1.25rem 0 1rem; }
+  .kx-photo img { display: block; max-width: 100%; max-height: 440px; width: auto; height: auto; margin: 0 auto; }
   .kx-rich h4 { margin: 1.5rem 0 0.375rem; font-size: 0.975rem; font-weight: 800; line-height: 1.5; color: ${C.ink}; word-break: keep-all; }
   .kx-table { margin: 1rem 0 0.5rem; overflow-x: auto; }
   .kx-table table { width: 100%; border-collapse: collapse; font-size: 0.875rem; line-height: 1.55; word-break: keep-all; }
