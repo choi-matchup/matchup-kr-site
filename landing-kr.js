@@ -215,7 +215,7 @@ function build({ esc, source, krDir }) {
           : d.photo ? `<figure class="kx-photo"><img src="${esc(d.photo.src)}" alt="${esc(d.photo.alt)}" loading="lazy"></figure>`
           : d.img ? `<figure class="kx-shot"><img src="${esc(d.img.src)}" alt="${esc(d.img.alt)}" loading="lazy"></figure>`
           : d.chart ? chartSvg(d.chart)
-          : d.table ? `<div class="kx-table"><table><thead><tr>${d.table.head.map((c, j) => j ? `<th scope="col">${marked(c)}</th>` : `<td></td>`).join("")}</tr></thead><tbody>${
+          : d.table ? `<div class="kx-table${d.table.head.length < 3 ? " kx-table-plain" : ""}"><table><thead><tr>${d.table.head.map((c, j) => j || c ? `<th scope="col">${marked(c)}</th>` : `<td></td>`).join("")}</tr></thead><tbody>${
               d.table.rows.map(r => `<tr>${r.map((c, j) => j ? `<td>${marked(c)}</td>` : `<th scope="row">${marked(c)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`
           : d.sub ? `<h4>${marked(d.text)}</h4>`
           : d.em ? `<p class="kx-em">${marked(d.text)}</p>`
@@ -397,6 +397,9 @@ const CSS = `<style>
   .kx-table tbody th { font-weight: 700; color: ${C.ink}; white-space: nowrap; }
   .kx-table th:last-child, .kx-table td:last-child { background: var(--kx-c); color: ${C.ink}; font-weight: 600; }
   .kx-table thead th:last-child { font-weight: 800; }
+  /* 두 칸 표(비교가 아닌 항목·설명 표)는 마지막 열 색 띠 없이 */
+  .kx-table-plain th:last-child, .kx-table-plain td:last-child { background: none; color: #334155; font-weight: 400; }
+  .kx-table-plain thead th:last-child, .kx-table-plain thead th { color: ${C.ink}; font-weight: 800; }
   .kx-shot { margin: 1.5rem 0 0.5rem; text-align: center; }
   .kx-shot img { display: inline-block; width: 100%; max-width: 300px; height: auto; border-radius: 12px; box-shadow: 0 12px 32px -14px rgba(15,23,42,.35); }
   .kx-chart figcaption { font-size: 0.875rem; font-weight: 700; color: #334155; margin-bottom: 0.5rem; }
