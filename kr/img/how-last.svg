@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 240" style="max-width:480px" font-family="inherit">
+  <path d="M30,152 L30,96 Q32,58 72,56 L150,60 Q232,68 304,100 Q364,122 374,142 Q378,166 342,168 L62,168 Q30,168 30,152 Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3"/>
+  <path d="M41,150 L41,99 Q44,70 76,68 L150,72 Q228,80 298,110 Q350,130 360,144 Q361,157 338,157 L66,157 Q41,157 41,150 Z" fill="#DCEBE4" stroke="#2F6F5E" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <path d="M41,152 L41,99 Q43,78 56,70" fill="none" stroke="#B4532A" stroke-width="8" stroke-linecap="round"/>
+  <path d="M322,120 Q352,134 360,148" fill="none" stroke="#B4532A" stroke-width="8" stroke-linecap="round"/>
+  <g font-size="13" fill="#334155">
+    <line x1="200" y1="30" x2="200" y2="70" stroke="#94A3B8" stroke-dasharray="3 3"/>
+    <text x="200" y="22" text-anchor="middle">갑피(겉가죽) · 제외</text>
+    <text x="190" y="124" text-anchor="middle" fill="#2F6F5E" font-size="15" font-weight="800">복원한 라스트</text>
+    <line x1="44" y1="140" x2="44" y2="190" stroke="#94A3B8" stroke-dasharray="3 3"/>
+    <text x="30" y="205">힐컵 · 제외</text>
+    <line x1="352" y1="142" x2="370" y2="190" stroke="#94A3B8" stroke-dasharray="3 3"/>
+    <text x="392" y="205" text-anchor="end">선심 · 제외</text>
+    <text x="210" y="232" text-anchor="middle" fill="#64748B" font-size="12.5">남은 안쪽 공간에서 라스트의 길이·너비·둘레를 구합니다</text>
+  </g>
+</svg>

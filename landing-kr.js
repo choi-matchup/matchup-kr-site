@@ -40,6 +40,17 @@ function parse(file) {
     if (!cur) throw new Error(`kr/landing.ko.txt line ${i + 1}: write a [section] line first`);
     if (line.startsWith("* ")) { item = { label: line.slice(2).trim(), detail: [] }; cur.items.push(item); return; }
     if (item && line.startsWith("==")) { item.detail.push({ em: true, text: line.replace(/^==\s*/, "") }); return; }
+    const dg = item && line.match(/^도식:\s*\/kr\/img\/([\w-]+\.svg)\s*(?:\|\s*(.*))?$/);
+    if (dg) {
+      const f = path.join(__dirname, "kr", "img", dg[1]);
+      if (!fs.existsSync(f)) throw new Error(`kr/landing.ko.txt line ${i + 1}: kr/img/${dg[1]} 파일이 없음`);
+      item.detail.push({ diagram: { svg: fs.readFileSync(f, "utf8").trim(), alt: (dg[2] || "").trim() } }); return;
+    }
+    const bt = item && line.match(/^버튼:\s*(.+?)\s*->\s*(\S+)$/);
+    if (bt) {
+      if (!/^(https:\/\/|\/)/.test(bt[2])) throw new Error(`kr/landing.ko.txt line ${i + 1}: 버튼 주소는 https:// 또는 / 로 시작`);
+      item.detail.push({ btn: { label: bt[1], href: bt[2] } }); return;
+    }
     if (item && line.startsWith("· ")) { item.detail.push({ li: true, text: line.slice(2).trim() }); return; }
     const ph = item && line.match(/^사진:\s*(\S+)\s*(?:\|\s*(.*))?$/);
     if (ph) {
@@ -195,10 +206,12 @@ function build({ esc, source, krDir }) {
       `<li><button type="button" class="kx-item" data-i="${i}" aria-expanded="false" aria-controls="kx-${key}-${i}">${marked(it.label)}</button></li>`).join("");
     const details = items.map((it, i) => {
       // '==' 줄이나 그래프가 있으면 글 모드: '- '는 소제목, 그냥 줄은 본문, '=='는 강조, 그래프는 막대그래프 — 적은 순서대로
-      const rich = it.detail.some(d => d.em || d.chart || d.img || d.table || d.sub || d.photo || d.li);
+      const rich = it.detail.some(d => d.em || d.chart || d.img || d.table || d.sub || d.photo || d.li || d.diagram || d.btn);
       let body;
       if (rich) {
-        body = it.detail.map((d, j, all) => d.li ? `${all[j - 1] && all[j - 1].li ? "" : "<ul>"}<li>${marked(d.text)}</li>${all[j + 1] && all[j + 1].li ? "" : "</ul>"}`
+        body = it.detail.map((d, j, all) => d.btn ? `${all[j - 1] && all[j - 1].btn ? "" : '<div class="kx-actions">'}<a class="kx-btn ${all[j - 1] && all[j - 1].btn ? "kx-btn-line" : "kx-btn-light"}" href="${esc(d.btn.href)}"${/^https:/.test(d.btn.href) ? ' target="_blank" rel="noopener"' : ""}>${esc(d.btn.label)}</a>${all[j + 1] && all[j + 1].btn ? "" : "</div>"}`
+          : d.diagram ? `<figure class="kx-diagram" role="img" aria-label="${esc(d.diagram.alt)}">${d.diagram.svg.replace("<svg ", '<svg aria-hidden="true" focusable="false" ')}</figure>`
+          : d.li ? `${all[j - 1] && all[j - 1].li ? "" : "<ul>"}<li>${marked(d.text)}</li>${all[j + 1] && all[j + 1].li ? "" : "</ul>"}`
           : d.photo ? `<figure class="kx-photo"><img src="${esc(d.photo.src)}" alt="${esc(d.photo.alt)}" loading="lazy"></figure>`
           : d.img ? `<figure class="kx-shot"><img src="${esc(d.img.src)}" alt="${esc(d.img.alt)}" loading="lazy"></figure>`
           : d.chart ? chartSvg(d.chart)
@@ -371,6 +384,9 @@ const CSS = `<style>
   .kx-rich ul { margin: 0.25rem 0 0.875rem; padding-left: 1.25rem; display: block; }
   .kx-rich li { margin: 0 0 0.375rem; font-size: 0.975rem; font-weight: 400; line-height: 1.7; color: #334155; word-break: keep-all; }
   .kx-photo { margin: 1.25rem 0 1rem; }
+  .kx-diagram { margin: 1.25rem 0 1.25rem; }
+  .kx-diagram svg { display: block; width: 100%; height: auto; margin: 0 auto; font-family: inherit; }
+  .kx-actions { display: flex; flex-wrap: wrap; gap: 0.625rem; margin: 1.5rem 0 0.5rem; }
   .kx-photo img { display: block; max-width: 100%; max-height: 440px; width: auto; height: auto; margin: 0 auto; }
   .kx-rich h4 { margin: 1.5rem 0 0.375rem; font-size: 0.975rem; font-weight: 800; line-height: 1.5; color: ${C.ink}; word-break: keep-all; }
   .kx-table { margin: 1rem 0 0.5rem; overflow-x: auto; }

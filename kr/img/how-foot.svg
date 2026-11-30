@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 300" style="max-width:500px" font-family="inherit">
+  <path d="M58,104 C58,72 92,64 140,66 C200,68 250,58 300,60 C342,62 366,82 366,104 C366,126 342,142 300,142 C255,144 215,132 160,136 C100,140 58,134 58,104 Z" fill="#F6E3D9" stroke="#B4532A" stroke-width="2"/>
+  <line x1="292" y1="60" x2="292" y2="142" stroke="#B4532A" stroke-dasharray="4 4" opacity=".7"/>
+  <line x1="262" y1="62" x2="262" y2="140" stroke="#B4532A" stroke-dasharray="2 4" opacity=".45"/>
+  <g fill="#B4532A"><circle cx="366" cy="104" r="5"/><circle cx="292" cy="60" r="5"/><circle cx="262" cy="139" r="5"/><circle cx="58" cy="104" r="5"/></g>
+  <g font-size="13" fill="#334155">
+    <path d="M366,104 Q390,70 392,40" fill="none" stroke="#94A3B8" stroke-dasharray="3 3"/>
+    <text x="455" y="32" text-anchor="end">토룸 · 발가락 여유</text>
+    <path d="M292,60 L330,18" fill="none" stroke="#94A3B8" stroke-dasharray="3 3"/>
+    <text x="330" y="13" text-anchor="end">발볼 둘레 · 체적</text>
+    <path d="M262,139 L300,172" fill="none" stroke="#94A3B8" stroke-dasharray="3 3"/>
+    <text x="304" y="178">꺾임 위치 일치</text>
+    <path d="M58,104 L44,160" fill="none" stroke="#94A3B8" stroke-dasharray="3 3"/>
+    <text x="8" y="178">힐 슬립(뒤꿈치 들뜸)</text>
+    <text x="230" y="208" text-anchor="middle" fill="#64748B" font-size="12.5">후보 사이즈 중 가장 맞는 사이즈를 가운데에, 보조 사이즈를 양옆에 (예시)</text>
+  </g>
+  <g text-anchor="middle">
+    <rect x="22" y="222" width="130" height="66" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="87" y="251" font-size="19" font-weight="800" fill="#0F172A">250</text>
+    <text x="87" y="273" font-size="12.5" fill="#64748B">더 꼭 맞게</text>
+    <rect x="165" y="222" width="130" height="66" rx="10" fill="#E3EFEA" stroke="#2F6F5E" stroke-width="2"/>
+    <text x="230" y="251" font-size="19" font-weight="800" fill="#2F6F5E">255 · 추천</text>
+    <text x="230" y="273" font-size="12.5" fill="#2F6F5E">가장 적합</text>
+    <rect x="308" y="222" width="130" height="66" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="373" y="251" font-size="19" font-weight="800" fill="#0F172A">260</text>
+    <text x="373" y="273" font-size="12.5" fill="#64748B">더 여유 있게</text>
+  </g>
+</svg>
