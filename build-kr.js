@@ -160,7 +160,8 @@ function koreanize(html, ctx) {
     html = html.split(origin).join(matchupApp);
   }
   html = html.replace(/https:\/\/api\.matchup\.fit(?=\/api\/)/g, matchupApi)
-    .replace(/(\/login\?from=fitting-room)"/g, "$1&amp;lang=ko\"")
+    // country=kr(12/1 오너): 앱은 주소의 country로 한국 손님을 알아본다 — 없으면 로그인 뒤 영어 피팅룸(Amazon·Zappos)으로 간다
+    .replace(/(\/login\?from=fitting-room)"/g, "$1&amp;lang=ko&amp;country=kr\"")
     // 위젯 주소의 ?v=는 영어 사이트 빌드 값이라, 서버 위젯이 바뀌어도 Cloudflare가 하루 동안 옛 파일을 줄 수 있다
     // (2026-11-19 나라 전달 위젯). 한국 빌드마다 새 값으로 — 한국 페이지는 빌드 때의 서버 위젯을 받는다.
     .replace(/(\/fitting-room\/widget\.js)\?v=[\w-]+/g, `$1?v=kr${BUILD_STAMP}`);
@@ -459,7 +460,7 @@ ${gallery(s, photos, esc)}
       <div class="shoe-info-in">
         <h1 class="shoe-name"><span class="shoe-brand">${esc(s.brand)}</span> ${buy ? `<span class="shoe-ad">[광고]</span> ` : ""}${esc(s.name)}</h1>
         <div class="shoe-find-widget" data-matchup-fit-product="${esc(s.code)}" data-matchup-fit-country="kr" data-matchup-fit-fallback><a href="${esc(findUrl)}" class="scan-btn shoe-find demo-cta" target="_blank" rel="noopener"><img src="${source}/assets/logo/logo.svg" alt="" width="24" height="22">${KO.find}</a></div>
-        <p class="shoe-login">${KO.scannedBefore} <a href="${esc(matchupApp)}/login?from=fitting-room&amp;lang=ko">${KO.login}</a></p>
+        <p class="shoe-login">${KO.scannedBefore} <a href="${esc(matchupApp)}/login?from=fitting-room&amp;lang=ko&amp;country=kr">${KO.login}</a></p>
 ${buy ? `        ${buy}\n` : ""}      </div>
     </div>
 
