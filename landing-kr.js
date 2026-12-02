@@ -57,6 +57,16 @@ function parse(file) {
       if (!/^(https:\/\/|\/)/.test(ph[1])) throw new Error(`kr/landing.ko.txt line ${i + 1}: 사진 주소는 https:// 또는 / 로 시작`);
       item.detail.push({ photo: { src: ph[1], alt: (ph[2] || "").trim() } }); return;
     }
+    // 사진 바로 다음 줄(12/2 오너): '사진 아래: 글'은 사진 밑 설명, '사진 크기: 80%'는 그 사진만 줄여 보이기
+    const pa = item && line.match(/^사진 (아래|크기):\s*(.+)$/);
+    if (pa) {
+      const last = item.detail[item.detail.length - 1];
+      if (!last || !last.photo) throw new Error(`kr/landing.ko.txt line ${i + 1}: '사진 ${pa[1]}:'은 사진: 줄 바로 다음에`);
+      if (pa[1] === "아래") { last.photo.caption = pa[2].trim(); return; }
+      const pct = Number((pa[2].match(/^(\d{1,3})\s*%$/) || [])[1]);
+      if (!(pct >= 10 && pct <= 100)) throw new Error(`kr/landing.ko.txt line ${i + 1}: 사진 크기는 10%~100% (예: 80%)`);
+      last.photo.scale = pct; return;
+    }
     const im = item && line.match(/^그림:\s*(\S+)\s*(?:\|\s*(.*))?$/);
     if (im) {
       if (!/^(https:\/\/|\/)/.test(im[1])) throw new Error(`kr/landing.ko.txt line ${i + 1}: 그림 주소는 https:// 또는 / 로 시작`);
@@ -212,7 +222,7 @@ function build({ esc, source, krDir }) {
         body = it.detail.map((d, j, all) => d.btn ? `${all[j - 1] && all[j - 1].btn ? "" : '<div class="kx-actions">'}<a class="kx-btn ${all[j - 1] && all[j - 1].btn ? "kx-btn-line" : "kx-btn-light"}" href="${esc(d.btn.href)}"${/^https:/.test(d.btn.href) ? ' target="_blank" rel="noopener"' : ""}>${esc(d.btn.label)}</a>${all[j + 1] && all[j + 1].btn ? "" : "</div>"}`
           : d.diagram ? `<figure class="kx-diagram" role="img" aria-label="${esc(d.diagram.alt)}">${d.diagram.svg.replace("<svg ", '<svg aria-hidden="true" focusable="false" ')}</figure>`
           : d.li ? `${all[j - 1] && all[j - 1].li ? "" : "<ul>"}<li>${marked(d.text)}</li>${all[j + 1] && all[j + 1].li ? "" : "</ul>"}`
-          : d.photo ? `<figure class="kx-photo"><img src="${esc(d.photo.src)}" alt="${esc(d.photo.alt)}" loading="lazy"></figure>`
+          : d.photo ? `<figure class="kx-photo"><img src="${esc(d.photo.src)}" alt="${esc(d.photo.alt)}" loading="lazy"${d.photo.scale ? ` style="max-width:${d.photo.scale}%;max-height:${Math.round(440 * d.photo.scale / 100)}px"` : ""}>${d.photo.caption ? `<figcaption>${marked(d.photo.caption)}</figcaption>` : ""}</figure>`
           : d.img ? `<figure class="kx-shot"><img src="${esc(d.img.src)}" alt="${esc(d.img.alt)}" loading="lazy"></figure>`
           : d.chart ? chartSvg(d.chart)
           : d.table ? `<div class="kx-table${d.table.head.length < 3 ? " kx-table-plain" : ""}"><table><thead><tr>${d.table.head.map((c, j) => j || c ? `<th scope="col">${marked(c)}</th>` : `<td></td>`).join("")}</tr></thead><tbody>${
@@ -388,6 +398,7 @@ const CSS = `<style>
   .kx-diagram svg { display: block; width: 100%; height: auto; margin: 0 auto; font-family: inherit; }
   .kx-actions { display: flex; flex-wrap: wrap; gap: 0.625rem; margin: 1.5rem 0 0.5rem; }
   .kx-photo img { display: block; max-width: 100%; max-height: 440px; width: auto; height: auto; margin: 0 auto; }
+  .kx-photo figcaption { margin-top: 0.5rem; font-size: 0.85rem; line-height: 1.5; color: #64748B; text-align: center; word-break: keep-all; }
   .kx-rich h4 { margin: 1.5rem 0 0.375rem; font-size: 0.975rem; font-weight: 800; line-height: 1.5; color: ${C.ink}; word-break: keep-all; }
   .kx-table { margin: 1rem 0 0.5rem; overflow-x: auto; }
   .kx-table table { width: 100%; border-collapse: collapse; font-size: 0.875rem; line-height: 1.55; word-break: keep-all; }
