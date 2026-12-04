@@ -354,10 +354,10 @@ const CSS = `<style>
   .kx-listcol { background: var(--kx-c); }
   .kx-list { list-style: none; margin: 0; padding: clamp(2rem,5vw,4rem) clamp(1.5rem,4vw,3.5rem); min-height: clamp(22rem,42vw,30rem); box-sizing: border-box;
     display: flex; flex-direction: column; justify-content: center; gap: clamp(1rem,2.4vw,1.75rem); }
-  .kx-item { all: unset; box-sizing: border-box; cursor: pointer; font-size: clamp(1.375rem,2.7vw,2.125rem); font-weight: 800; color: ${C.ink};
+  .kx-item { all: unset; box-sizing: border-box; cursor: pointer; font-size: clamp(1.625rem,3.4vw,2.375rem); font-weight: 800; color: ${C.ink};
     line-height: 1.25; transition: color 200ms ease; word-break: keep-all; }
   .kx-item:focus-visible { outline: 2px solid ${C.ink}; outline-offset: 4px; border-radius: 4px; }
-  .kx-key { font-size: 1.5em; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; letter-spacing: -0.02em; }
+  .kx-key { font-size: 1em; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; letter-spacing: -0.02em; }
   .kx-box.is-open .kx-item { color: rgba(15,23,42,.28); }
   .kx-box.is-open .kx-item[aria-expanded="true"] { color: ${C.ink}; }
   .kx-panel { position: relative; display: flex; align-items: center; justify-content: center; padding: clamp(2rem,5vw,3.5rem) clamp(1.5rem,4vw,3rem); }
